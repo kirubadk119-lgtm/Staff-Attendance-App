@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SURESH STAFF ATTENDANCE MANAGEMENT APP</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Excel (.xlsx) Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brandRed: '#D32F2F',
+            brandRedDark: '#B71C1C',
+            brandGreen: '#15803D',
+            brandGreenDark: '#166534',
+            brandBlue: '#0284C7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 animate-fade-in border border-slate-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brandRed hover:bg-brandRedDark transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIN VIEW -->
+  <!-- ========================================================= -->
+  <div id="login-view" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-white to-sky-50">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden animate-fade-in">
+      <!-- Top Brand Banner -->
+      <div class="bg-white px-6 pt-8 pb-5 text-center border-b border-slate-100">
+        <div id="login-logo-container" class="flex justify-center mb-3"></div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-slate-800 uppercase">
+          SURESH STAFF ATTENDANCE MANAGEMENT APP
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">Three-Tier Staff Attendance & Monthly Reporting</p>
+        <div class="mt-3 flex justify-center">
+          <span id="login-sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Syncing...
+          </span>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="p-6 space-y-4">
+        <div>
+          <label for="login-id" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">User ID (4-Digit ID or Admin)</label>
+          <input id="login-id" type="text" required autocomplete="username" placeholder="e.g. admin, 1001, or 9789"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-brandBlue transition" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+          <div class="relative">
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter password"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-brandBlue transition pr-12" />
+            <button type="button" id="toggle-login-pwd" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1">Show</button>
+          </div>
+        </div>
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-brandRed hover:bg-brandRedDark text-white font-bold text-sm shadow-md shadow-red-200 transition active:scale-[0.99]">
+          Sign In
+        </button>
+
+        <!-- Collapsible Demo / Default Login Info -->
+        <div class="pt-2">
+          <details class="group bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <summary class="flex items-center justify-between px-4 py-3 cursor-pointer text-xs font-semibold text-slate-700 select-none">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-brandBlue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Demo / Default Login Info
+              </span>
+              <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </summary>
+            <div class="px-4 pb-4 pt-1 text-xs text-slate-600 space-y-2 border-t border-slate-200/70">
+              <div class="flex items-center justify-between bg-white p-2.5 rounded-lg border border-slate-200">
+                <div>
+                  <span class="font-bold text-brandRed">Tier 1 (Admin):</span>
+                  <span class="ml-1">ID: <code class="font-mono font-bold">admin</code> (or <code class="font-mono font-bold">0000</code>) | Pass: <code class="font-mono font-bold">admin123</code></span>
+                </div>
+                <button type="button" onclick="quickFillLogin('admin','admin123')" class="text-brandBlue font-semibold hover:underline ml-2 shrink-0">Fill</button>
+              </div>
+              <div class="flex items-center justify-between bg-white p-2.5 rounded-lg border border-slate-200">
+                <div>
+                  <span class="font-bold text-brandBlue">Tier 2 (Incharge):</span>
+                  <span class="ml-1">ID: <code class="font-mono font-bold">1001</code> | Pass: <code class="font-mono font-bold">1234</code></span>
+                </div>
+                <button type="button" onclick="quickFillLogin('1001','1234')" class="text-brandBlue font-semibold hover:underline ml-2 shrink-0">Fill</button>
+              </div>
+              <div class="flex items-center justify-between bg-white p-2.5 rounded-lg border border-slate-200">
+                <div>
+                  <span class="font-bold text-brandGreen">Tier 3 (Staff):</span>
+                  <span class="ml-1">ID: <code class="font-mono font-bold">9789</code> | Pass: <code class="font-mono font-bold">1234</code></span>
+                </div>
+                <button type="button" onclick="quickFillLogin('9789','1234')" class="text-brandBlue font-semibold hover:underline ml-2 shrink-0">Fill</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </form>
+    </div>
+    <p class="text-[11px] text-slate-400 mt-5 text-center">Real-Time Cloud Sync &bull; Offline Caching &bull; Transferable JSON Backup</p>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN APPLICATION SHELL -->
+  <!-- ========================================================= -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="header-logo-container" class="shrink-0"></div>
+          <div class="min-w-0">
+            <h1 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate leading-tight">SURESH STAFF ATTENDANCE</h1>
+            <p class="text-[10px] sm:text-xs text-slate-500 truncate">Management App</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="header-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span class="hidden xs:inline">Syncing...</span>
+          </div>
+          <div id="user-role-badge" class="hidden sm:flex flex-col items-end text-right"></div>
+          <button id="logout-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-brandRed text-slate-700 text-xs font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Top Tab Bar -->
+      <nav id="desktop-nav" class="hidden md:flex max-w-6xl mx-auto px-6 gap-1 border-t border-slate-100 bg-slate-50/70"></nav>
+    </header>
+
+    <!-- Mobile User Strip -->
+    <div id="mobile-user-strip" class="sm:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs"></div>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 pb-24 md:pb-8">
+      <!-- Dynamic Tab Views Rendered Here -->
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] safe-bottom flex justify-around items-center h-16 px-1"></nav>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION JAVASCRIPT -->
+  <!-- ========================================================= -->
+  <!-- APPLICATION JAVASCRIPT (FIREBASE REAL-TIME CLOUD SYNC) -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      initializeFirestore,
+      getFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      doc,
+      getDoc,
+      setDoc,
+      deleteDoc,
+      collection,
+      onSnapshot,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ============================================================
+       1. FIREBASE INITIALIZATION & REAL-TIME SYNC STATE
+       ============================================================ */
+    const userFirebaseConfig = {
+      apiKey: "AIzaSyA_z_l76Yfxy2UkntxF9csD3uYdsPGWfww",
+      authDomain: "suresh-banking-proj.firebaseapp.com",
+      projectId: "suresh-banking-proj",
+      storageBucket: "suresh-banking-proj.firebasestorage.app",
+      messagingSenderId: "359099363542",
+      appId: "1:359099363542:web:2ff567d69d9fba6f61d977",
+      measurementId: "G-4EZX8N2EYK"
+    };
+
+    let fbApp = null;
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+    let syncState = 'syncing'; // 'syncing' | 'synced' | 'offline'
+
+    function updateSyncBadges(state) {
+      syncState = state;
+      const configs = {
+        synced: {
+          cls: 'bg-emerald-50 text-brandGreen border-emerald-200',
+          dot: 'bg-brandGreen',
+          text: 'Cloud Synced'
+        },
+        syncing: {
+          cls: 'bg-amber-50 text-amber-700 border-amber-200',
+          dot: 'bg-amber-500 animate-pulse',
+          text: 'Syncing...'
+        },
+        offline: {
+          cls: 'bg-slate-100 text-slate-600 border-slate-300',
+          dot: 'bg-slate-400',
+          text: 'Offline Mode'
+        }
+      };
+      const cfg = configs[state] || configs.syncing;
+      const html = `<span class="w-2 h-2 rounded-full ${cfg.dot}"></span><span>${cfg.text}</span>`;
+      const loginBadge = document.getElementById('login-sync-badge');
+      const headerBadge = document.getElementById('header-sync-badge');
+      if (loginBadge) {
+        loginBadge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${cfg.cls}`;
+        loginBadge.innerHTML = html;
+      }
+      if (headerBadge) {
+        headerBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${cfg.cls}`;
+        headerBadge.innerHTML = html;
+      }
+    }
+
+    // Monitor browser network status
+    window.addEventListener('online', () => updateSyncBadges(db ? 'synced' : 'syncing'));
+    window.addEventListener('offline', () => updateSyncBadges('offline'));
+
+    // Dedicated Firestore collection paths (works reliably in Test Mode)
+    function getConfigDocRef() {
+      return doc(db, 'suresh_attendance_app', 'main', 'settings', 'config');
+    }
+    function getStaffColRef() {
+      return collection(db, 'suresh_attendance_app', 'main', 'staff');
+    }
+    function getStaffDocRef(staffId) {
+      return doc(db, 'suresh_attendance_app', 'main', 'staff', staffId);
+    }
+    function getAttendanceColRef() {
+      return collection(db, 'suresh_attendance_app', 'main', 'attendance');
+    }
+    function getAttendanceDocRef(attId) {
+      return doc(db, 'suresh_attendance_app', 'main', 'attendance', attId);
+    }
+
+    /* ============================================================
+       2. DEFAULT LOGO SVG
+       ============================================================ */
+    function getDefaultLogoSVG(compact = false) {
+      if (compact) {
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 54" class="h-10 w-auto">
+            <g transform="translate(2,2)">
+              <circle cx="24" cy="26" r="20" fill="#0284C7"/>
+              <path d="M12 20 C16 14, 26 12, 32 16 C36 20, 34 28, 28 32 C22 36, 14 34, 12 28 Z" fill="#FFFFFF" opacity="0.92"/>
+              <path d="M22 34 C26 32, 32 34, 34 38 C30 42, 22 42, 20 38 Z" fill="#FFFFFF" opacity="0.92"/>
+              <path d="M36 4 C24 10, 26 22, 32 30 C37 37, 36 45, 25 49" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M36 4 C24 10, 26 22, 32 30 C37 37, 36 45, 25 49" fill="none" stroke="#D32F2F" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <text x="54" y="23" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="22" fill="#D32F2F" letter-spacing="0.5">SURESH'</text>
+            <line x1="54" y1="28" x2="172" y2="28" stroke="#15803D" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="54" y="48" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="20" fill="#15803D" letter-spacing="0.5">BANKING</text>
+          </svg>
+        `;
+      }
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 105" class="h-20 sm:h-24 w-auto">
+          <defs>
+            <path id="ariseArc" d="M 14,60 A 38,38 0 0,1 86,58" />
+          </defs>
+          <g transform="translate(6,6)">
+            <circle cx="48" cy="50" r="34" fill="#0284C7"/>
+            <path d="M26 38 C32 26, 48 22, 60 30 C66 36, 64 50, 54 58 C44 64, 30 62, 26 52 Z" fill="#FFFFFF" opacity="0.95"/>
+            <path d="M44 62 C52 58, 62 62, 66 70 C58 76, 44 76, 40 68 Z" fill="#FFFFFF" opacity="0.95"/>
+            <text font-family="Inter, Arial, sans-serif" font-weight="800" font-size="8.2" fill="#0F172A" letter-spacing="1.1">
+              <textPath href="#ariseArc" startOffset="4%">ARISE   AWAKE   ACHIEVE</textPath>
+            </text>
+            <path d="M72 8 C52 18, 56 40, 66 54 C75 66, 72 82, 50 88" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+            <path d="M72 8 C52 18, 56 40, 66 54 C75 66, 72 82, 50 88" fill="none" stroke="#D32F2F" stroke-width="6.5" stroke-linecap="round"/>
+          </g>
+          <text x="106" y="45" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="42" fill="#D32F2F" letter-spacing="1">SURESH'</text>
+          <line x1="106" y1="54" x2="328" y2="54" stroke="#15803D" stroke-width="4" stroke-linecap="round"/>
+          <text x="106" y="92" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="38" fill="#15803D" letter-spacing="1">BANKING</text>
+        </svg>
+      `;
+    }
+
+    /* ============================================================
+       3. DATE & TIME UTILITIES
+       ============================================================ */
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getCurrentMonthStr() {
+      return getTodayISO().slice(0, 7);
+    }
+
+    function toMinutesFrom12h(hour, minute, ampm) {
+      let h = parseInt(hour, 10);
+      const m = parseInt(minute, 10);
+      if (ampm === 'AM') {
+        if (h === 12) h = 0;
+      } else {
+        if (h !== 12) h += 12;
+      }
+      return h * 60 + m;
+    }
+
+    function format12h(hour, minute, ampm) {
+      const hh = String(hour).padStart(2, '0');
+      const mm = String(minute).padStart(2, '0');
+      const period = ampm === 'AM' ? 'A.M.' : 'P.M.';
+      return `${hh}:${mm} ${period}`;
+    }
+
+    function formatDuration(totalMins) {
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${hrs} hr${hrs !== 1 ? 's' : ''} ${mins} min${mins !== 1 ? 's' : ''}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* ============================================================
+       4. IN-MEMORY STATE (SYNCED REAL-TIME WITH FIRESTORE)
+       ============================================================ */
+    function createDefaultDB() {
+      const today = getTodayISO();
+      return {
+        version: 2,
+        adminPassword: 'admin123',
+        customLogo: null,
+        globalHideAttendance: false,
+        lockedDates: {},
+        hiddenDates: {},
+        users: [
+          { id: '1001', name: 'Class Batch Incharge', designation: 'Incharge', password: '1234', tier: 2 },
+          { id: '9789', name: 'Staff A', designation: 'Staff', password: '1234', tier: 3 }
+        ],
+        attendance: [
+          {
+            id: 'att_sample_9789',
+            date: today,
+            staffId: '9789',
+            staffName: 'Staff A',
+            designation: 'Staff',
+            subject: 'Quants',
+            fromHour: '06',
+            fromMinute: '00',
+            fromAmPm: 'AM',
+            toHour: '09',
+            toMinute: '00',
+            toAmPm: 'AM',
+            durationMinutes: 180,
+            description: 'Quants Class',
+            studentsPresent: 356,
+            createdBy: 'admin',
+            createdAt: new Date().toISOString()
+          }
+        ]
+      };
+    }
+
+    let DB = createDefaultDB();
+    let currentUser = null;
+    let activeTab = 'attendance';
+    let selectedDate = getTodayISO();
+    let selectedMonth = getCurrentMonthStr();
+    let editingAttendanceId = null;
+    let editingUserId = null;
+
+    function getTierForDesignation(designation) {
+      return designation === 'Incharge' ? 2 : 3;
+    }
+
+    function isDateLocked(dateStr) {
+      return Boolean(DB.lockedDates[dateStr]);
+    }
+
+    function isAttendanceHiddenForDate(dateStr) {
+      return Boolean(DB.globalHideAttendance || DB.hiddenDates[dateStr]);
+    }
+
+    /* ============================================================
+       5. FIRESTORE CLOUD SYNC OPERATIONS
+       ============================================================ */
+    async function saveConfigToCloud() {
+      if (!db) return;
+      updateSyncBadges('syncing');
+      try {
+        await setDoc(getConfigDocRef(), {
+          adminPassword: DB.adminPassword,
+          customLogo: DB.customLogo || null,
+          globalHideAttendance: Boolean(DB.globalHideAttendance),
+          lockedDates: DB.lockedDates || {},
+          hiddenDates: DB.hiddenDates || {},
+          seeded: true,
+          updatedAt: new Date().toISOString()
+        });
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      } catch (err) {
+        console.error('Config sync error:', err);
+        showToast('Failed to sync settings to cloud.', 'error');
+      }
+    }
+
+    async function saveStaffToCloud(userObj) {
+      if (!db) return;
+      updateSyncBadges('syncing');
+      try {
+        await setDoc(getStaffDocRef(userObj.id), userObj);
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      } catch (err) {
+        console.error('Staff sync error:', err);
+        showToast('Failed to sync staff profile.', 'error');
+      }
+    }
+
+    async function deleteStaffFromCloud(staffId) {
+      if (!db) return;
+      updateSyncBadges('syncing');
+      try {
+        await deleteDoc(getStaffDocRef(staffId));
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      } catch (err) {
+        console.error('Delete staff error:', err);
+        showToast('Failed to delete staff profile.', 'error');
+      }
+    }
+
+    async function saveAttendanceToCloud(recordObj) {
+      if (!db) return;
+      updateSyncBadges('syncing');
+      try {
+        await setDoc(getAttendanceDocRef(recordObj.id), recordObj);
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      } catch (err) {
+        console.error('Attendance sync error:', err);
+        showToast('Failed to sync attendance entry.', 'error');
+      }
+    }
+
+    async function deleteAttendanceFromCloud(attId) {
+      if (!db) return;
+      updateSyncBadges('syncing');
+      try {
+        await deleteDoc(getAttendanceDocRef(attId));
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      } catch (err) {
+        console.error('Delete attendance error:', err);
+        showToast('Failed to delete attendance entry.', 'error');
+      }
+    }
+
+    async function replaceEntireCloudDB(newDB) {
+      if (!db) return;
+      updateSyncBadges('syncing');
+      try {
+        // Delete existing staff & attendance docs in batches
+        const batch = writeBatch(db);
+        DB.users.forEach(u => batch.delete(getStaffDocRef(u.id)));
+        DB.attendance.forEach(a => batch.delete(getAttendanceDocRef(a.id)));
+
+        // Write new config
+        batch.set(getConfigDocRef(), {
+          adminPassword: newDB.adminPassword || 'admin123',
+          customLogo: newDB.customLogo || null,
+          globalHideAttendance: Boolean(newDB.globalHideAttendance),
+          lockedDates: newDB.lockedDates || {},
+          hiddenDates: newDB.hiddenDates || {},
+          seeded: true,
+          updatedAt: new Date().toISOString()
+        });
+
+        // Write new staff & attendance
+        (newDB.users || []).forEach(u => batch.set(getStaffDocRef(u.id), u));
+        (newDB.attendance || []).forEach(a => batch.set(getAttendanceDocRef(a.id), a));
+
+        await batch.commit();
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      } catch (err) {
+        console.error('Replace DB error:', err);
+        showToast('Cloud restore failed. Please try again.', 'error');
+      }
+    }
+
+    async function seedCloudIfEmpty() {
+      const cfgSnap = await getDoc(getConfigDocRef());
+      if (!cfgSnap.exists()) {
+        const seed = createDefaultDB();
+        const batch = writeBatch(db);
+        batch.set(getConfigDocRef(), {
+          adminPassword: seed.adminPassword,
+          customLogo: seed.customLogo,
+          globalHideAttendance: seed.globalHideAttendance,
+          lockedDates: seed.lockedDates,
+          hiddenDates: seed.hiddenDates,
+          seeded: true,
+          updatedAt: new Date().toISOString()
+        });
+        seed.users.forEach(u => batch.set(getStaffDocRef(u.id), u));
+        seed.attendance.forEach(a => batch.set(getAttendanceDocRef(a.id), a));
+        await batch.commit();
+      }
+    }
+
+    function attachRealtimeListeners() {
+      // 1. Config Listener
+      onSnapshot(
+        getConfigDocRef(),
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            DB.adminPassword = data.adminPassword || 'admin123';
+            DB.customLogo = data.customLogo || null;
+            DB.globalHideAttendance = Boolean(data.globalHideAttendance);
+            DB.lockedDates = data.lockedDates || {};
+            DB.hiddenDates = data.hiddenDates || {};
+            renderLogos();
+            if (currentUser) renderActiveTab();
+          }
+          updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+        },
+        (err) => {
+          console.error('Config listener error:', err);
+          updateSyncBadges('offline');
+        }
+      );
+
+      // 2. Staff Users Listener
+      onSnapshot(
+        getStaffColRef(),
+        (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+          DB.users = list;
+          if (currentUser && !editingUserId && !editingAttendanceId) {
+            renderActiveTab();
+          }
+          updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+        },
+        (err) => {
+          console.error('Staff listener error:', err);
+          updateSyncBadges('offline');
+        }
+      );
+
+      // 3. Attendance Records Listener
+      onSnapshot(
+        getAttendanceColRef(),
+        (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          list.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+          DB.attendance = list;
+          if (currentUser && !editingAttendanceId) {
+            renderActiveTab();
+          }
+          updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+        },
+        (err) => {
+          console.error('Attendance listener error:', err);
+          updateSyncBadges('offline');
+        }
+      );
+    }
+
+    async function initFirebase() {
+      try {
+        fbApp = initializeApp(userFirebaseConfig);
+        auth = getAuth(fbApp);
+
+        // Enable Firestore offline persistence (multi-tab cache) with safe fallback
+        try {
+          db = initializeFirestore(fbApp, {
+            localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+          });
+        } catch (e) {
+          db = getFirestore(fbApp);
+        }
+
+        // Attempt Anonymous Auth gracefully (continues syncing in Test Mode even if Auth is disabled)
+        try {
+          const cred = await signInAnonymously(auth);
+          fbUser = cred.user;
+        } catch (authErr) {
+          console.warn('Anonymous auth skipped or disabled; continuing with Firestore:', authErr.message);
+        }
+
+        await seedCloudIfEmpty();
+        attachRealtimeListeners();
+      } catch (err) {
+        console.error('Firebase initialization failed:', err);
+        updateSyncBadges('offline');
+      }
+    }
+
+    /* ============================================================
+       6. UI HELPERS: TOAST, CONFIRM MODAL, LOGO RENDER
+       ============================================================ */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-brandGreen text-white',
+        error: 'bg-brandRed text-white',
+        info: 'bg-brandBlue text-white',
+        warning: 'bg-amber-500 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 animate-fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel');
+      const okBtn = document.getElementById('confirm-ok');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function renderLogos() {
+      const loginLogo = document.getElementById('login-logo-container');
+      const headerLogo = document.getElementById('header-logo-container');
+      if (DB.customLogo) {
+        loginLogo.innerHTML = `<img src="${DB.customLogo}" alt="Suresh Banking Logo" class="h-20 sm:h-24 w-auto object-contain rounded-lg" />`;
+        headerLogo.innerHTML = `<img src="${DB.customLogo}" alt="Logo" class="h-10 w-auto object-contain rounded-md" />`;
+      } else {
+        loginLogo.innerHTML = getDefaultLogoSVG(false);
+        headerLogo.innerHTML = getDefaultLogoSVG(true);
+      }
+    }
+
+    /* ============================================================
+       7. AUTHENTICATION
+       ============================================================ */
+    function quickFillLogin(id, pwd) {
+      document.getElementById('login-id').value = id;
+      document.getElementById('login-password').value = pwd;
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const rawId = document.getElementById('login-id').value.trim();
+      const pwd = document.getElementById('login-password').value;
+
+      if ((rawId.toLowerCase() === 'admin' || rawId === '0000') && pwd === DB.adminPassword) {
+        currentUser = { id: 'admin', name: 'Administrator', designation: 'Admin', tier: 1 };
+        enterApp();
+        showToast('Welcome back, Admin!', 'success');
+        return;
+      }
+
+      const user = DB.users.find(u => u.id === rawId && u.password === pwd);
+      if (user) {
+        currentUser = { id: user.id, name: user.name, designation: user.designation, tier: user.tier };
+        enterApp();
+        showToast(`Welcome, ${user.name}!`, 'success');
+        return;
+      }
+
+      showToast('Invalid User ID or Password.', 'error');
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      showToast('Signed out successfully.', 'info');
+    }
+
+    function enterApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      activeTab = currentUser.tier === 3 ? 'my-attendance' : 'attendance';
+      editingAttendanceId = null;
+      editingUserId = null;
+
+      renderHeaderUserBadge();
+      renderNavigation();
+      renderActiveTab();
+    }
+
+    function renderHeaderUserBadge() {
+      const tierBadge = currentUser.tier === 1
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-brandRed">TIER 1 &bull; ADMIN</span>`
+        : currentUser.tier === 2
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-brandBlue">TIER 2 &bull; INCHARGE</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-brandGreen">TIER 3 &bull; ${escapeHTML(currentUser.designation.toUpperCase())}</span>`;
+
+      document.getElementById('user-role-badge').innerHTML = `
+        <span class="text-xs font-bold text-slate-800">${escapeHTML(currentUser.name)} <span class="text-slate-400 font-mono">(${escapeHTML(currentUser.id)})</span></span>
+        ${tierBadge}
+      `;
+      document.getElementById('mobile-user-strip').innerHTML = `
+        <span class="font-semibold text-slate-700 truncate">${escapeHTML(currentUser.name)} <span class="text-slate-400 font-mono">#${escapeHTML(currentUser.id)}</span></span>
+        ${tierBadge}
+      `;
+    }
+
+    /* ============================================================
+       8. NAVIGATION (ROLE-BASED)
+       ============================================================ */
+    function getTabsForCurrentUser() {
+      if (currentUser.tier === 1) {
+        return [
+          { id: 'attendance', label: 'Attendance', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>' },
+          { id: 'staff', label: 'Staff', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>' },
+          { id: 'reports', label: 'Reports', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>' },
+          { id: 'settings', label: 'Settings', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>' }
+        ];
+      }
+      if (currentUser.tier === 2) {
+        return [
+          { id: 'attendance', label: 'Mark Attendance', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>' }
+        ];
+      }
+      return [
+        { id: 'my-attendance', label: 'My Attendance', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>' }
+      ];
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      editingAttendanceId = null;
+      editingUserId = null;
+      renderNavigation();
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderNavigation() {
+      const tabs = getTabsForCurrentUser();
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+
+      desktopNav.innerHTML = tabs.map(t => {
+        const isActive = t.id === activeTab;
+        return `
+          <button onclick="switchTab('${t.id}')"
+            class="flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition ${isActive ? 'border-brandRed text-brandRed bg-white' : 'border-transparent text-slate-600 hover:text-slate-900'}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${t.icon}</svg>
+            <span>${t.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      mobileNav.innerHTML = tabs.map(t => {
+        const isActive = t.id === activeTab;
+        return `
+          <button onclick="switchTab('${t.id}')"
+            class="flex flex-col items-center justify-center flex-1 py-1.5 rounded-xl transition ${isActive ? 'text-brandRed font-bold' : 'text-slate-500 font-medium'}">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="${isActive ? '2.4' : '1.8'}" viewBox="0 0 24 24">${t.icon}</svg>
+            <span class="text-[10px] leading-tight">${t.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderActiveTab() {
+      const main = document.getElementById('main-content');
+      if (activeTab === 'attendance') renderAttendanceTab(main);
+      else if (activeTab === 'staff') renderStaffTab(main);
+      else if (activeTab === 'reports') renderReportsTab(main);
+      else if (activeTab === 'settings') renderSettingsTab(main);
+      else if (activeTab === 'my-attendance') renderMyAttendanceTab(main);
+    }
+
+    /* ============================================================
+       9. TAB 1: DAILY ATTENDANCE (TIER 1 ADMIN & TIER 2 INCHARGE)
+       ============================================================ */
+    function renderAttendanceTab(container) {
+      const isAdmin = currentUser.tier === 1;
+      const locked = isDateLocked(selectedDate);
+      const hidden = isAttendanceHiddenForDate(selectedDate);
+      const canModify = isAdmin || !locked;
+
+      const eligibleStaff = isAdmin
+        ? DB.users
+        : DB.users.filter(u => u.tier === 3 || u.id === currentUser.id);
+
+      const dayEntries = DB.attendance.filter(a => a.date === selectedDate);
+      const sessionCountMap = {};
+      dayEntries.forEach(e => {
+        sessionCountMap[e.staffId] = (sessionCountMap[e.staffId] || 0) + 1;
+      });
+
+      const editingRecord = editingAttendanceId
+        ? DB.attendance.find(a => a.id === editingAttendanceId)
+        : null;
+
+      const hourOptions = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+      const minuteOptions = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+
+      container.innerHTML = `
+        <div class="space-y-5 animate-fade-in">
+          <!-- Date & Status Control Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Attendance Date</label>
+                <input type="date" id="att-date-filter" value="${selectedDate}"
+                  class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-4 sm:pt-5">
+                ${locked
+                  ? `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                      Locked by Admin
+                    </span>`
+                  : `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-brandGreen border border-emerald-200">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                      Open for Entry
+                    </span>`
+                }
+                ${hidden
+                  ? `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-100 text-brandRed border border-red-200">Hidden from Users</span>`
+                  : ''
+                }
+              </div>
+            </div>
+
+            ${isAdmin ? `
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="toggleLockDate('${selectedDate}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${locked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-500 hover:bg-amber-600 text-white'}">
+                  ${locked ? 'Unlock Date' : 'Lock Date'}
+                </button>
+                <button onclick="toggleHideDate('${selectedDate}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${DB.hiddenDates[selectedDate] ? 'bg-brandBlue text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'}">
+                  ${DB.hiddenDates[selectedDate] ? 'Unhide This Date' : 'Hide This Date'}
+                </button>
+                <button onclick="toggleGlobalHide()"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${DB.globalHideAttendance ? 'bg-brandRed text-white' : 'bg-slate-800 hover:bg-slate-900 text-white'}">
+                  ${DB.globalHideAttendance ? 'Global Hide: ON' : 'Global Hide: OFF'}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Attendance Entry Form -->
+          ${canModify ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-brandRed"></span>
+                  ${editingRecord ? 'Edit Attendance Entry' : 'Mark Daily Attendance'}
+                </h2>
+                ${editingRecord ? `<button onclick="cancelEditAttendance()" class="text-xs font-bold text-slate-500 hover:text-brandRed">Cancel Edit</button>` : ''}
+              </div>
+
+              ${eligibleStaff.length === 0 ? `
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium">
+                  No staff profiles available. Please register staff in the Staff tab first.
+                </div>
+              ` : `
+                <form id="attendance-form" class="space-y-4">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Select Staff (ID / Name) *</label>
+                      <select id="att-staff-select" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:ring-2 focus:ring-brandBlue focus:outline-none">
+                        <option value="">-- Choose Staff Member --</option>
+                        ${eligibleStaff.map(u => `
+                          <option value="${escapeHTML(u.id)}" ${editingRecord && editingRecord.staffId === u.id ? 'selected' : ''}>
+                            ${escapeHTML(u.id)} — ${escapeHTML(u.name)} (${escapeHTML(u.designation)})
+                          </option>
+                        `).join('')}
+                      </select>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                      <div>
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase">Staff Name</span>
+                        <span id="fetched-name" class="text-xs font-bold text-slate-800 truncate block mt-0.5">—</span>
+                      </div>
+                      <div>
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase">4-Digit ID</span>
+                        <span id="fetched-id" class="text-xs font-mono font-bold text-brandBlue block mt-0.5">—</span>
+                      </div>
+                      <div>
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase">Designation</span>
+                        <span id="fetched-desig" class="text-xs font-bold text-brandGreen truncate block mt-0.5">—</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <div class="flex justify-between items-center mb-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase">Subject *</label>
+                        <span id="subject-counter" class="text-[11px] font-mono text-slate-400">0/100</span>
+                      </div>
+                      <input type="text" id="att-subject" maxlength="100" required placeholder="e.g. Quants"
+                        value="${editingRecord ? escapeHTML(editingRecord.subject) : ''}"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Date *</label>
+                      <input type="date" id="att-entry-date" required value="${editingRecord ? editingRecord.date : selectedDate}"
+                        ${!isAdmin ? 'readonly' : ''}
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium ${!isAdmin ? 'bg-slate-100 text-slate-600' : 'bg-white'} focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+                    </div>
+                  </div>
+
+                  <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-bold text-slate-700 uppercase">Class Timing (1 Entry = 1 Session) *</span>
+                      <span id="duration-preview" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-brandBlue">Duration: 3 hrs 0 mins (180 mins)</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <span class="block text-[11px] font-semibold text-slate-500 mb-1.5">From Time</span>
+                        <div class="grid grid-cols-3 gap-2">
+                          <select id="att-from-hr" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                            ${hourOptions.map(h => `<option value="${h}" ${(editingRecord ? editingRecord.fromHour : '06') === h ? 'selected' : ''}>${h}</option>`).join('')}
+                          </select>
+                          <select id="att-from-min" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                            ${minuteOptions.map(m => `<option value="${m}" ${(editingRecord ? editingRecord.fromMinute : '00') === m ? 'selected' : ''}>${m}</option>`).join('')}
+                          </select>
+                          <select id="att-from-ampm" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                            <option value="AM" ${(editingRecord ? editingRecord.fromAmPm : 'AM') === 'AM' ? 'selected' : ''}>A.M.</option>
+                            <option value="PM" ${(editingRecord ? editingRecord.fromAmPm : 'AM') === 'PM' ? 'selected' : ''}>P.M.</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <span class="block text-[11px] font-semibold text-slate-500 mb-1.5">To Time</span>
+                        <div class="grid grid-cols-3 gap-2">
+                          <select id="att-to-hr" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                            ${hourOptions.map(h => `<option value="${h}" ${(editingRecord ? editingRecord.toHour : '09') === h ? 'selected' : ''}>${h}</option>`).join('')}
+                          </select>
+                          <select id="att-to-min" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                            ${minuteOptions.map(m => `<option value="${m}" ${(editingRecord ? editingRecord.toMinute : '00') === m ? 'selected' : ''}>${m}</option>`).join('')}
+                          </select>
+                          <select id="att-to-ampm" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                            <option value="AM" ${(editingRecord ? editingRecord.toAmPm : 'AM') === 'AM' ? 'selected' : ''}>A.M.</option>
+                            <option value="PM" ${(editingRecord ? editingRecord.toAmPm : 'AM') === 'PM' ? 'selected' : ''}>P.M.</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                      <div class="flex justify-between items-center mb-1.5">
+                        <label class="text-xs font-bold text-slate-600 uppercase">Description of Work *</label>
+                        <span id="desc-counter" class="text-[11px] font-mono text-slate-400">0/100</span>
+                      </div>
+                      <input type="text" id="att-desc" maxlength="100" required placeholder="e.g. Quants Class"
+                        value="${editingRecord ? escapeHTML(editingRecord.description) : ''}"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Students Present (Max 4 Digits) *</label>
+                      <input type="text" inputmode="numeric" id="att-students" maxlength="4" required placeholder="0 - 9999"
+                        value="${editingRecord ? editingRecord.studentsPresent : ''}"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+                    </div>
+                  </div>
+
+                  <div class="flex justify-end pt-1">
+                    <button type="submit"
+                      class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white font-bold text-sm shadow-sm transition active:scale-[0.99]">
+                      ${editingRecord ? 'Update Attendance Entry' : '+ Save Attendance Session'}
+                    </button>
+                  </div>
+                </form>
+              `}
+            </div>
+          ` : `
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3 text-amber-900">
+              <svg class="w-6 h-6 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              <div>
+                <p class="text-sm font-bold">Attendance for ${selectedDate} is Locked by Admin</p>
+                <p class="text-xs text-amber-800">You have view-only access for this date.</p>
+              </div>
+            </div>
+          `}
+
+          <!-- Daily Attendance Records List -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Daily Attendance Log (${selectedDate})</h3>
+                <p class="text-xs text-slate-500">${dayEntries.length} total session${dayEntries.length !== 1 ? 's' : ''} recorded</p>
+              </div>
+            </div>
+
+            ${(!isAdmin && hidden) ? `
+              <div class="p-10 text-center">
+                <div class="w-12 h-12 rounded-full bg-red-50 text-brandRed flex items-center justify-center mx-auto mb-3">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                </div>
+                <p class="text-sm font-bold text-slate-800">Attendance is currently hidden by Admin</p>
+                <p class="text-xs text-slate-500 mt-1">Please check back later when visibility is enabled.</p>
+              </div>
+            ` : dayEntries.length === 0 ? `
+              <div class="p-10 text-center text-slate-400 text-sm">No attendance entries recorded for ${selectedDate}.</div>
+            ` : `
+              <div class="divide-y divide-slate-100">
+                ${dayEntries.map(entry => `
+                  <div class="p-4 sm:px-6 hover:bg-slate-50/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-extrabold text-slate-900 text-sm">${escapeHTML(entry.staffName)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-bold">ID: ${escapeHTML(entry.staffId)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-sky-50 text-brandBlue text-[11px] font-bold">${escapeHTML(entry.designation)}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-brandGreen text-[11px] font-bold">${sessionCountMap[entry.staffId]} Session${sessionCountMap[entry.staffId] > 1 ? 's' : ''} Today</span>
+                      </div>
+                      <div class="text-xs text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+                        <span><strong class="text-slate-500">Subject:</strong> ${escapeHTML(entry.subject)}</span>
+                        <span><strong class="text-slate-500">Timing:</strong> ${format12h(entry.fromHour, entry.fromMinute, entry.fromAmPm)} to ${format12h(entry.toHour, entry.toMinute, entry.toAmPm)} <span class="text-brandBlue font-semibold">(${formatDuration(entry.durationMinutes)})</span></span>
+                        <span><strong class="text-slate-500">Students:</strong> <span class="font-mono font-bold">${entry.studentsPresent}</span></span>
+                      </div>
+                      <p class="text-xs text-slate-500"><strong class="text-slate-600">Work:</strong> ${escapeHTML(entry.description)}</p>
+                    </div>
+                    ${canModify ? `
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="startEditAttendance('${entry.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 hover:text-brandBlue text-slate-700 text-xs font-bold transition">Edit</button>
+                        ${isAdmin ? `<button onclick="deleteAttendance('${entry.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-brandRed hover:text-white text-brandRed text-xs font-bold transition">Delete</button>` : ''}
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('att-date-filter').addEventListener('change', (e) => {
+        selectedDate = e.target.value || getTodayISO();
+        editingAttendanceId = null;
+        renderActiveTab();
+      });
+
+      const form = document.getElementById('attendance-form');
+      if (form) {
+        const staffSelect = document.getElementById('att-staff-select');
+        const subjectInput = document.getElementById('att-subject');
+        const descInput = document.getElementById('att-desc');
+        const studentsInput = document.getElementById('att-students');
+
+        const updateFetchedStaff = () => {
+          const u = DB.users.find(x => x.id === staffSelect.value);
+          document.getElementById('fetched-name').textContent = u ? u.name : '—';
+          document.getElementById('fetched-id').textContent = u ? u.id : '—';
+          document.getElementById('fetched-desig').textContent = u ? u.designation : '—';
+        };
+        staffSelect.addEventListener('change', updateFetchedStaff);
+        updateFetchedStaff();
+
+        const updateCounters = () => {
+          document.getElementById('subject-counter').textContent = `${subjectInput.value.length}/100`;
+          document.getElementById('desc-counter').textContent = `${descInput.value.length}/100`;
+        };
+        subjectInput.addEventListener('input', updateCounters);
+        descInput.addEventListener('input', updateCounters);
+        updateCounters();
+
+        studentsInput.addEventListener('input', () => {
+          studentsInput.value = studentsInput.value.replace(/\D/g, '').slice(0, 4);
+        });
+
+        const timeIds = ['att-from-hr', 'att-from-min', 'att-from-ampm', 'att-to-hr', 'att-to-min', 'att-to-ampm'];
+        const updateDuration = () => {
+          const fMins = toMinutesFrom12h(
+            document.getElementById('att-from-hr').value,
+            document.getElementById('att-from-min').value,
+            document.getElementById('att-from-ampm').value
+          );
+          const tMins = toMinutesFrom12h(
+            document.getElementById('att-to-hr').value,
+            document.getElementById('att-to-min').value,
+            document.getElementById('att-to-ampm').value
+          );
+          const diff = tMins - fMins;
+          const badge = document.getElementById('duration-preview');
+          if (diff <= 0) {
+            badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-brandRed';
+            badge.textContent = 'Invalid: To time must be after From time';
+          } else {
+            badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-brandBlue';
+            badge.textContent = `Duration: ${formatDuration(diff)} (${diff} mins)`;
+          }
+        };
+        timeIds.forEach(id => document.getElementById(id).addEventListener('change', updateDuration));
+        updateDuration();
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const staff = DB.users.find(u => u.id === staffSelect.value);
+          if (!staff) return showToast('Please select a valid staff member.', 'error');
+
+          const entryDate = document.getElementById('att-entry-date').value;
+          if (!isAdmin && isDateLocked(entryDate)) {
+            return showToast('This date is locked by Admin.', 'error');
+          }
+
+          const fromHour = document.getElementById('att-from-hr').value;
+          const fromMinute = document.getElementById('att-from-min').value;
+          const fromAmPm = document.getElementById('att-from-ampm').value;
+          const toHour = document.getElementById('att-to-hr').value;
+          const toMinute = document.getElementById('att-to-min').value;
+          const toAmPm = document.getElementById('att-to-ampm').value;
+
+          const diff = toMinutesFrom12h(toHour, toMinute, toAmPm) - toMinutesFrom12h(fromHour, fromMinute, fromAmPm);
+          if (diff <= 0) {
+            return showToast('To time must be after From time.', 'error');
+          }
+
+          const studentsVal = parseInt(studentsInput.value, 10);
+          if (isNaN(studentsVal) || studentsVal < 0 || studentsVal > 9999) {
+            return showToast('Students present must be a number between 0 and 9999.', 'error');
+          }
+
+          const recordData = {
+            id: editingAttendanceId || ('att_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+            date: entryDate,
+            staffId: staff.id,
+            staffName: staff.name,
+            designation: staff.designation,
+            subject: subjectInput.value.trim().slice(0, 100),
+            fromHour, fromMinute, fromAmPm,
+            toHour, toMinute, toAmPm,
+            durationMinutes: diff,
+            description: descInput.value.trim().slice(0, 100),
+            studentsPresent: studentsVal,
+            createdBy: currentUser.id,
+            createdAt: new Date().toISOString()
+          };
+
+          const wasEditing = Boolean(editingAttendanceId);
+          if (wasEditing) {
+            const idx = DB.attendance.findIndex(a => a.id === editingAttendanceId);
+            if (idx !== -1) DB.attendance[idx] = recordData;
+            editingAttendanceId = null;
+          } else {
+            DB.attendance.push(recordData);
+          }
+
+          selectedDate = entryDate;
+          await saveAttendanceToCloud(recordData);
+          showToast(wasEditing ? 'Attendance updated & synced!' : 'Attendance session saved & synced!', 'success');
+          renderActiveTab();
+        });
+      }
+    }
+
+    function startEditAttendance(id) {
+      editingAttendanceId = id;
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEditAttendance() {
+      editingAttendanceId = null;
+      renderActiveTab();
+    }
+
+    function deleteAttendance(id) {
+      showConfirm('Delete Attendance Entry', 'Are you sure you want to permanently delete this attendance session?', async () => {
+        DB.attendance = DB.attendance.filter(a => a.id !== id);
+        await deleteAttendanceFromCloud(id);
+        showToast('Attendance entry deleted.', 'info');
+        renderActiveTab();
+      });
+    }
+
+    async function toggleLockDate(dateStr) {
+      DB.lockedDates[dateStr] = !DB.lockedDates[dateStr];
+      await saveConfigToCloud();
+      showToast(DB.lockedDates[dateStr] ? `Attendance locked for ${dateStr}` : `Attendance unlocked for ${dateStr}`, 'info');
+      renderActiveTab();
+    }
+
+    async function toggleHideDate(dateStr) {
+      DB.hiddenDates[dateStr] = !DB.hiddenDates[dateStr];
+      await saveConfigToCloud();
+      showToast(DB.hiddenDates[dateStr] ? `Attendance hidden for ${dateStr}` : `Attendance visible for ${dateStr}`, 'info');
+      renderActiveTab();
+    }
+
+    async function toggleGlobalHide() {
+      DB.globalHideAttendance = !DB.globalHideAttendance;
+      await saveConfigToCloud();
+      showToast(DB.globalHideAttendance ? 'All attendance is now HIDDEN from users.' : 'Global hide turned OFF.', 'info');
+      renderActiveTab();
+    }
+
+    /* ============================================================
+       10. TAB 2: STAFF MANAGEMENT (ADMIN ONLY)
+       ============================================================ */
+    function renderStaffTab(container) {
+      const editingUser = editingUserId ? DB.users.find(u => u.id === editingUserId) : null;
+
+      container.innerHTML = `
+        <div class="space-y-5 animate-fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brandBlue"></span>
+                ${editingUser ? `Edit Staff Profile (${editingUser.id})` : 'Register New Staff / Incharge'}
+              </h2>
+              ${editingUser ? `<button onclick="cancelEditUser()" class="text-xs font-bold text-slate-500 hover:text-brandRed">Cancel Edit</button>` : ''}
+            </div>
+
+            <form id="staff-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Unique 4-Digit ID *</label>
+                <input type="text" inputmode="numeric" id="staff-id-input" maxlength="4" required placeholder="e.g. 9789"
+                  value="${editingUser ? escapeHTML(editingUser.id) : ''}" ${editingUser ? 'readonly' : ''}
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold ${editingUser ? 'bg-slate-100 text-slate-500' : 'bg-white'} focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+              </div>
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-xs font-bold text-slate-600 uppercase">Staff Name *</label>
+                  <span id="staff-name-counter" class="text-[11px] font-mono text-slate-400">0/100</span>
+                </div>
+                <input type="text" id="staff-name-input" maxlength="100" required placeholder="Enter full name"
+                  value="${editingUser ? escapeHTML(editingUser.name) : ''}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Designation *</label>
+                <select id="staff-desig-input" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:ring-2 focus:ring-brandBlue focus:outline-none">
+                  <option value="Staff" ${editingUser && editingUser.designation === 'Staff' ? 'selected' : ''}>Staff (Tier 3 - View Own)</option>
+                  <option value="Incharge" ${editingUser && editingUser.designation === 'Incharge' ? 'selected' : ''}>Incharge (Tier 2 - Mark Attendance)</option>
+                  <option value="Staff cum Incharge" ${editingUser && editingUser.designation === 'Staff cum Incharge' ? 'selected' : ''}>Staff cum Incharge (Tier 3 - View Own)</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-xs font-bold text-slate-600 uppercase">Login Password *</label>
+                  <span id="staff-pwd-counter" class="text-[11px] font-mono text-slate-400">0/100</span>
+                </div>
+                <input type="text" id="staff-pwd-input" maxlength="100" required placeholder="Set login password"
+                  value="${editingUser ? escapeHTML(editingUser.password) : ''}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+              </div>
+              <div class="md:col-span-2 flex justify-end pt-1">
+                <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brandBlue hover:bg-sky-700 text-white font-bold text-sm shadow-sm transition">
+                  ${editingUser ? 'Update Profile' : '+ Register Staff Profile'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Registered Staff Directory</h3>
+                <p class="text-xs text-slate-500">${DB.users.length} registered profile${DB.users.length !== 1 ? 's' : ''}</p>
+              </div>
+            </div>
+            ${DB.users.length === 0 ? `
+              <div class="p-8 text-center text-sm text-slate-400">No staff registered yet.</div>
+            ` : `
+              <div class="divide-y divide-slate-100">
+                ${DB.users.map(u => `
+                  <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono font-extrabold text-brandBlue text-sm bg-sky-50 px-2.5 py-0.5 rounded-lg">${escapeHTML(u.id)}</span>
+                        <span class="font-bold text-slate-900 text-sm">${escapeHTML(u.name)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.tier === 2 ? 'bg-sky-100 text-brandBlue' : 'bg-emerald-100 text-brandGreen'}">
+                          Tier ${u.tier} &bull; ${escapeHTML(u.designation)}
+                        </span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-1">Password: <code class="font-mono font-semibold text-slate-700">${escapeHTML(u.password)}</code></p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button onclick="startEditUser('${escapeHTML(u.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 hover:text-brandBlue text-slate-700 text-xs font-bold transition">Edit</button>
+                      <button onclick="deleteUser('${escapeHTML(u.id)}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-brandRed hover:text-white text-brandRed text-xs font-bold transition">Delete</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      const idInput = document.getElementById('staff-id-input');
+      const nameInput = document.getElementById('staff-name-input');
+      const pwdInput = document.getElementById('staff-pwd-input');
+
+      idInput.addEventListener('input', () => {
+        idInput.value = idInput.value.replace(/\D/g, '').slice(0, 4);
+      });
+
+      const updateCounters = () => {
+        document.getElementById('staff-name-counter').textContent = `${nameInput.value.length}/100`;
+        document.getElementById('staff-pwd-counter').textContent = `${pwdInput.value.length}/100`;
+      };
+      nameInput.addEventListener('input', updateCounters);
+      pwdInput.addEventListener('input', updateCounters);
+      updateCounters();
+
+      document.getElementById('staff-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = idInput.value.trim();
+        const name = nameInput.value.trim().slice(0, 100);
+        const designation = document.getElementById('staff-desig-input').value;
+        const password = pwdInput.value.trim().slice(0, 100);
+
+        if (!/^\d{4}$/.test(id)) {
+          return showToast('Staff ID must be strictly 4 numeric digits (e.g. 9789).', 'error');
+        }
+        if (id === '0000') {
+          return showToast('ID 0000 is reserved for Admin.', 'error');
+        }
+
+        const userObj = { id, name, designation, password, tier: getTierForDesignation(designation) };
+
+        if (editingUserId) {
+          const idx = DB.users.findIndex(u => u.id === editingUserId);
+          if (idx !== -1) DB.users[idx] = userObj;
+          editingUserId = null;
+          await saveStaffToCloud(userObj);
+          showToast('Staff profile updated & synced!', 'success');
+        } else {
+          if (DB.users.some(u => u.id === id)) {
+            return showToast(`Staff ID ${id} already exists! Please use a unique 4-digit ID.`, 'error');
+          }
+          DB.users.push(userObj);
+          await saveStaffToCloud(userObj);
+          showToast(`Staff ${name} (${id}) registered & synced!`, 'success');
+        }
+
+        renderActiveTab();
+      });
+    }
+
+    function startEditUser(id) {
+      editingUserId = id;
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEditUser() {
+      editingUserId = null;
+      renderActiveTab();
+    }
+
+    function deleteUser(id) {
+      const u = DB.users.find(x => x.id === id);
+      showConfirm('Delete Staff Profile', `Delete ${u ? u.name : id} (${id})? Their past attendance records will remain in reports.`, async () => {
+        DB.users = DB.users.filter(x => x.id !== id);
+        await deleteStaffFromCloud(id);
+        showToast('Staff profile deleted.', 'info');
+        renderActiveTab();
+      });
+    }
+
+    /* ============================================================
+       11. TAB 3: MONTHLY REPORTS & EXCEL EXPORT (ADMIN ONLY)
+       ============================================================ */
+    function getMonthlyReportData(monthStr) {
+      const entries = DB.attendance
+        .filter(a => a.date && a.date.startsWith(monthStr))
+        .sort((a, b) => a.date.localeCompare(b.date) || a.staffId.localeCompare(b.staffId));
+
+      const summaryMap = {};
+      entries.forEach(e => {
+        if (!summaryMap[e.staffId]) {
+          summaryMap[e.staffId] = {
+            staffId: e.staffId,
+            staffName: e.staffName,
+            designation: e.designation,
+            totalSessions: 0,
+            totalMinutes: 0,
+            totalStudents: 0,
+            daysSet: new Set()
+          };
+        }
+        summaryMap[e.staffId].totalSessions += 1;
+        summaryMap[e.staffId].totalMinutes += (e.durationMinutes || 0);
+        summaryMap[e.staffId].totalStudents += (e.studentsPresent || 0);
+        summaryMap[e.staffId].daysSet.add(e.date);
+      });
+
+      const summary = Object.values(summaryMap)
+        .map(s => ({
+          staffId: s.staffId,
+          staffName: s.staffName,
+          designation: s.designation,
+          totalSessions: s.totalSessions,
+          totalMinutes: s.totalMinutes,
+          totalDaysWorked: s.daysSet.size,
+          avgStudents: s.totalSessions > 0 ? Math.round(s.totalStudents / s.totalSessions) : 0
+        }))
+        .sort((a, b) => a.staffId.localeCompare(b.staffId));
+
+      return { entries, summary };
+    }
+
+    function renderReportsTab(container) {
+      const { entries, summary } = getMonthlyReportData(selectedMonth);
+
+      container.innerHTML = `
+        <div class="space-y-5 animate-fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Select Month & Year</label>
+              <input type="month" id="report-month-picker" value="${selectedMonth}"
+                class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+            </div>
+            <button onclick="exportMonthlyExcel()"
+              class="px-5 py-3 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Generate Monthly Excel Report (.xlsx)
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 sm:px-6 py-4 border-b border-slate-100">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Staff Session Summary (${selectedMonth})</h3>
+              <p class="text-xs text-slate-500">Aggregated sessions, duration, days worked, and average students</p>
+            </div>
+            ${summary.length === 0 ? `
+              <div class="p-8 text-center text-sm text-slate-400">No attendance records found for ${selectedMonth}.</div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm">
+                  <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-3">Staff ID</th>
+                      <th class="px-4 py-3">Staff Name</th>
+                      <th class="px-4 py-3">Designation</th>
+                      <th class="px-4 py-3 text-center">Total Sessions</th>
+                      <th class="px-4 py-3">Total Duration</th>
+                      <th class="px-4 py-3 text-center">Days Worked</th>
+                      <th class="px-4 py-3 text-right">Avg Students</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${summary.map(s => `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-4 py-3 font-mono font-bold text-brandBlue">${escapeHTML(s.staffId)}</td>
+                        <td class="px-4 py-3 font-bold text-slate-900">${escapeHTML(s.staffName)}</td>
+                        <td class="px-4 py-3 text-slate-600">${escapeHTML(s.designation)}</td>
+                        <td class="px-4 py-3 text-center"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-brandGreen font-extrabold">${s.totalSessions}</span></td>
+                        <td class="px-4 py-3 font-semibold text-slate-700">${formatDuration(s.totalMinutes)}</td>
+                        <td class="px-4 py-3 text-center font-mono font-bold">${s.totalDaysWorked}</td>
+                        <td class="px-4 py-3 text-right font-mono font-bold">${s.avgStudents}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 sm:px-6 py-4 border-b border-slate-100">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Detailed Monthly Attendance (${entries.length} Sessions)</h3>
+            </div>
+            ${entries.length === 0 ? `
+              <div class="p-8 text-center text-sm text-slate-400">No entries to preview.</div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+                    <tr>
+                      <th class="px-3 py-3">Date</th>
+                      <th class="px-3 py-3">ID</th>
+                      <th class="px-3 py-3">Name</th>
+                      <th class="px-3 py-3">Designation</th>
+                      <th class="px-3 py-3">Subject</th>
+                      <th class="px-3 py-3">Timings</th>
+                      <th class="px-3 py-3">Duration</th>
+                      <th class="px-3 py-3">Description</th>
+                      <th class="px-3 py-3 text-right">Students</th>
+                      <th class="px-3 py-3 text-center">Session</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${entries.map(e => `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-3 py-2.5 font-mono whitespace-nowrap">${e.date}</td>
+                        <td class="px-3 py-2.5 font-mono font-bold text-brandBlue">${escapeHTML(e.staffId)}</td>
+                        <td class="px-3 py-2.5 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(e.staffName)}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap">${escapeHTML(e.designation)}</td>
+                        <td class="px-3 py-2.5">${escapeHTML(e.subject)}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap">${format12h(e.fromHour, e.fromMinute, e.fromAmPm)} - ${format12h(e.toHour, e.toMinute, e.toAmPm)}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap font-semibold">${formatDuration(e.durationMinutes)}</td>
+                        <td class="px-3 py-2.5 max-w-[180px] truncate" title="${escapeHTML(e.description)}">${escapeHTML(e.description)}</td>
+                        <td class="px-3 py-2.5 text-right font-mono font-bold">${e.studentsPresent}</td>
+                        <td class="px-3 py-2.5 text-center font-bold text-brandGreen">1</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('report-month-picker').addEventListener('change', (e) => {
+        selectedMonth = e.target.value || getCurrentMonthStr();
+        renderActiveTab();
+      });
+    }
+
+    function exportMonthlyExcel() {
+      if (typeof XLSX === 'undefined') {
+        return showToast('Excel library is still loading. Please try again in a moment.', 'error');
+      }
+      const { entries, summary } = getMonthlyReportData(selectedMonth);
+      if (entries.length === 0) {
+        return showToast(`No attendance records found for ${selectedMonth}.`, 'warning');
+      }
+
+      // Sheet 1: Monthly Attendance Log
+      const sheet1Rows = [
+        ['Date', 'Staff ID', 'Staff Name', 'Designation', 'Subject', 'From Time', 'To Time', 'Duration (Hrs & Mins)', 'Description of Work', 'Students Present', 'Session Count']
+      ];
+      entries.forEach(e => {
+        sheet1Rows.push([
+          e.date,
+          e.staffId,
+          e.staffName,
+          e.designation,
+          e.subject,
+          format12h(e.fromHour, e.fromMinute, e.fromAmPm),
+          format12h(e.toHour, e.toMinute, e.toAmPm),
+          formatDuration(e.durationMinutes),
+          e.description,
+          e.studentsPresent,
+          1
+        ]);
+      });
+
+      // Sheet 2: Staff Session Summary
+      const sheet2Rows = [
+        ['Staff ID', 'Staff Name', 'Designation', 'Total Sessions', 'Total Duration (Hrs & Mins)', 'Total Days Worked', 'Average Students Present']
+      ];
+      summary.forEach(s => {
+        sheet2Rows.push([
+          s.staffId,
+          s.staffName,
+          s.designation,
+          s.totalSessions,
+          formatDuration(s.totalMinutes),
+          s.totalDaysWorked,
+          s.avgStudents
+        ]);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.aoa_to_sheet(sheet1Rows);
+      const ws2 = XLSX.utils.aoa_to_sheet(sheet2Rows);
+
+      ws1['!cols'] = [
+        { wch: 12 }, { wch: 10 }, { wch: 22 }, { wch: 18 }, { wch: 18 },
+        { wch: 12 }, { wch: 12 }, { wch: 20 }, { wch: 28 }, { wch: 16 }, { wch: 14 }
+      ];
+      ws2['!cols'] = [
+        { wch: 12 }, { wch: 24 }, { wch: 20 }, { wch: 16 }, { wch: 24 }, { wch: 18 }, { wch: 24 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws1, 'Monthly Attendance Log');
+      XLSX.utils.book_append_sheet(wb, ws2, 'Staff Session Summary');
+
+      XLSX.writeFile(wb, `Suresh_Staff_Attendance_${selectedMonth}.xlsx`);
+      showToast(`Excel report downloaded for ${selectedMonth}!`, 'success');
+    }
+
+    /* ============================================================
+       12. TAB 4: ADMIN SETTINGS & JSON TRANSFER
+       ============================================================ */
+    function renderSettingsTab(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 animate-fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Transferable Staff Database</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Export your entire database (staff, attendance, locks, settings) as a JSON file or restore from a backup.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="exportDatabaseJSON()" class="px-4 py-2.5 rounded-xl bg-brandBlue hover:bg-sky-700 text-white text-xs font-bold transition">
+                Export Database (.json)
+              </button>
+              <label class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer transition">
+                Import Database (.json)
+                <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Admin Password</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Update the Tier 1 Admin login password (syncs across all devices).</p>
+            </div>
+            <form id="admin-pwd-form" class="flex flex-col sm:flex-row gap-2">
+              <input type="password" id="new-admin-pwd" maxlength="100" required placeholder="New Admin Password"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-brandRed hover:bg-brandRedDark text-white text-xs font-bold transition">Update</button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">App Branding Logo</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Upload a custom logo image (under 500 KB) synced across all devices.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="px-4 py-2.5 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white text-xs font-bold cursor-pointer transition">
+                Upload Custom Logo
+                <input type="file" id="custom-logo-input" accept="image/*" class="hidden" />
+              </label>
+              ${DB.customLogo ? `<button onclick="resetCustomLogo()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Reset to Default SVG</button>` : ''}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Sample Data & Reset</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Reset the cloud database to sample data or clear all attendance records.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="resetToSampleData()" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">Reset to Sample Data</button>
+              <button onclick="clearAllAttendance()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-brandRed hover:text-white text-brandRed text-xs font-bold transition">Clear All Attendance</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported.users) || !Array.isArray(imported.attendance)) {
+              return showToast('Invalid database JSON format.', 'error');
+            }
+            showConfirm('Import Database', 'This will replace the current cloud database for all devices with the imported file. Continue?', async () => {
+              await replaceEntireCloudDB(imported);
+              DB = imported;
+              renderLogos();
+              showToast('Database imported & synced to cloud!', 'success');
+              renderActiveTab();
+            });
+          } catch (err) {
+            showToast('Failed to parse JSON file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('admin-pwd-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newPwd = document.getElementById('new-admin-pwd').value.trim();
+        if (newPwd.length < 4) return showToast('Password must be at least 4 characters.', 'error');
+        DB.adminPassword = newPwd;
+        await saveConfigToCloud();
+        document.getElementById('new-admin-pwd').value = '';
+        showToast('Admin password updated & synced!', 'success');
+      });
+
+      document.getElementById('custom-logo-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 500 * 1024) {
+          return showToast('Please choose an image smaller than 500 KB for cloud sync.', 'warning');
+        }
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          DB.customLogo = ev.target.result;
+          await saveConfigToCloud();
+          renderLogos();
+          showToast('Custom logo updated & synced!', 'success');
+          renderActiveTab();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function exportDatabaseJSON() {
+      const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Suresh_Attendance_DB_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Database exported as JSON!', 'success');
+    }
+
+    async function resetCustomLogo() {
+      DB.customLogo = null;
+      await saveConfigToCloud();
+      renderLogos();
+      showToast('Restored default Suresh\' Banking SVG logo.', 'info');
+      renderActiveTab();
+    }
+
+    function resetToSampleData() {
+      showConfirm('Reset to Sample Data', 'This will erase all custom staff and attendance records and restore the default sample data.', async () => {
+        const seed = createDefaultDB();
+        await replaceEntireCloudDB(seed);
+        DB = seed;
+        renderLogos();
+        showToast('App reset to sample data.', 'info');
+        renderActiveTab();
+      });
+    }
+
+    function clearAllAttendance() {
+      showConfirm('Clear All Attendance', 'Delete all attendance records while keeping registered staff profiles?', async () => {
+        const updated = { ...DB, attendance: [] };
+        await replaceEntireCloudDB(updated);
+        DB.attendance = [];
+        showToast('All attendance records cleared.', 'info');
+        renderActiveTab();
+      });
+    }
+
+    /* ============================================================
+       13. TAB 5: MY ATTENDANCE (TIER 3 STAFF VIEW-ONLY)
+       ============================================================ */
+    function renderMyAttendanceTab(container) {
+      const myMonthRecords = DB.attendance
+        .filter(a => a.staffId === currentUser.id && a.date.startsWith(selectedMonth))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const totalSessions = myMonthRecords.length;
+      const totalMinutes = myMonthRecords.reduce((acc, r) => acc + (r.durationMinutes || 0), 0);
+
+      container.innerHTML = `
+        <div class="space-y-5 animate-fade-in">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Select Month</label>
+              <input type="month" id="my-month-picker" value="${selectedMonth}"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brandBlue focus:outline-none" />
+            </div>
+            <div class="bg-gradient-to-br from-brandBlue to-sky-600 text-white rounded-2xl p-4 shadow-xs">
+              <span class="text-[11px] font-bold uppercase opacity-85">Total Sessions (${selectedMonth})</span>
+              <p class="text-3xl font-extrabold mt-1">${DB.globalHideAttendance ? '—' : totalSessions}</p>
+            </div>
+            <div class="bg-gradient-to-br from-brandGreen to-emerald-600 text-white rounded-2xl p-4 shadow-xs">
+              <span class="text-[11px] font-bold uppercase opacity-85">Total Class Hours (${selectedMonth})</span>
+              <p class="text-2xl font-extrabold mt-1">${DB.globalHideAttendance ? '—' : formatDuration(totalMinutes)}</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 sm:px-6 py-4 border-b border-slate-100">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">My Marked Attendance (${selectedMonth})</h3>
+              <p class="text-xs text-slate-500">View-only record for ${escapeHTML(currentUser.name)} (ID: ${escapeHTML(currentUser.id)})</p>
+            </div>
+
+            ${DB.globalHideAttendance ? `
+              <div class="p-10 text-center">
+                <p class="text-sm font-bold text-brandRed">Attendance is currently hidden by Admin</p>
+                <p class="text-xs text-slate-500 mt-1">Please check back later.</p>
+              </div>
+            ` : myMonthRecords.length === 0 ? `
+              <div class="p-10 text-center text-sm text-slate-400">No attendance marked for you in ${selectedMonth}.</div>
+            ` : `
+              <div class="divide-y divide-slate-100">
+                ${myMonthRecords.map(entry => {
+                  if (DB.hiddenDates[entry.date]) {
+                    return `
+                      <div class="p-4 sm:px-6 flex items-center justify-between text-xs text-slate-500 bg-slate-50">
+                        <span class="font-mono font-bold">${entry.date}</span>
+                        <span class="text-brandRed font-semibold">Attendance is currently hidden by Admin</span>
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div class="p-4 sm:px-6 space-y-1">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-mono font-extrabold text-brandBlue text-sm">${entry.date}</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-brandGreen text-xs font-bold">1 Session &bull; ${formatDuration(entry.durationMinutes)}</span>
+                      </div>
+                      <div class="text-xs text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+                        <span><strong>Subject:</strong> ${escapeHTML(entry.subject)}</span>
+                        <span><strong>Timing:</strong> ${format12h(entry.fromHour, entry.fromMinute, entry.fromAmPm)} to ${format12h(entry.toHour, entry.toMinute, entry.toAmPm)}</span>
+                        <span><strong>Students:</strong> <span class="font-mono font-bold">${entry.studentsPresent}</span></span>
+                      </div>
+                      <p class="text-xs text-slate-500"><strong>Work:</strong> ${escapeHTML(entry.description)}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('my-month-picker').addEventListener('change', (e) => {
+        selectedMonth = e.target.value || getCurrentMonthStr();
+        renderActiveTab();
+      });
+    }
+
+    /* ============================================================
+       14. EXPOSE HANDLERS TO WINDOW & INITIALIZE
+       ============================================================ */
+    Object.assign(window, {
+      quickFillLogin,
+      switchTab,
+      toggleLockDate,
+      toggleHideDate,
+      toggleGlobalHide,
+      cancelEditAttendance,
+      startEditAttendance,
+      deleteAttendance,
+      cancelEditUser,
+      startEditUser,
+      deleteUser,
+      exportMonthlyExcel,
+      exportDatabaseJSON,
+      resetCustomLogo,
+      resetToSampleData,
+      clearAllAttendance
+    });
+
+    function init() {
+      renderLogos();
+
+      document.getElementById('login-form').addEventListener('submit', handleLogin);
+      document.getElementById('logout-btn').addEventListener('click', handleLogout);
+
+      const togglePwdBtn = document.getElementById('toggle-login-pwd');
+      const pwdInput = document.getElementById('login-password');
+      togglePwdBtn.addEventListener('click', () => {
+        const isPwd = pwdInput.type === 'password';
+        pwdInput.type = isPwd ? 'text' : 'password';
+        togglePwdBtn.textContent = isPwd ? 'Hide' : 'Show';
+      });
+
+      initFirebase();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
