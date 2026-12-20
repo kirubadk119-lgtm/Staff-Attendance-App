@@ -1,0 +1,2769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SURESH STAFF ATTENDANCE MANAGEMENT APP</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandNavy: '#0B2D48',
+            brandRed: '#D32F2F',
+            brandGreen: '#009E49',
+            brandBlue: '#0093D0'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SheetJS (xlsx) CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-brandBlue/20">
+
+  <!-- ========================================================= -->
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <!-- ========================================================= -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- CUSTOM CONFIRMATION MODAL (NO NATIVE ALERT/CONFIRM) -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-100">
+      <h3 id="confirm-title" class="text-base font-extrabold text-brandNavy">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div id="confirm-typed-wrap" class="hidden mt-4">
+        <label id="confirm-typed-label" for="confirm-typed-input" class="block text-[11px] font-bold text-brandRed uppercase tracking-wider mb-1"></label>
+        <input id="confirm-typed-input" type="text" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-red-300 text-xs font-extrabold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-brandRed/30" />
+      </div>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brandRed hover:bg-red-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIN VIEW -->
+  <!-- ========================================================= -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-sky-50/40 to-emerald-50/40">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl border border-slate-200/80 p-6 sm:p-8">
+      <!-- Brand Logo & Header -->
+      <div class="flex flex-col items-center text-center">
+        <div id="login-logo-container" class="mb-3 flex items-center justify-center"></div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-brandNavy uppercase">
+          SURESH STAFF ATTENDANCE MANAGEMENT APP
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">Three-Tier Staff Attendance &amp; Global Batch Sync</p>
+
+        <!-- Cloud Sync Status Badge -->
+        <div class="mt-3 flex flex-col items-center gap-1.5">
+          <span id="login-sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span>Syncing...</span>
+          </span>
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <span id="login-sync-detail" class="text-[11px] font-medium text-slate-500">Connecting to Firestore...</span>
+            <button type="button" id="login-retry-btn" onclick="retryFirebaseConnection()" class="hidden px-2.5 py-0.5 rounded-lg bg-brandNavy hover:bg-slate-800 text-white text-[10px] font-bold transition">Retry</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="mt-6 space-y-4">
+        <div>
+          <label for="login-id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Admin Username or Staff ID (4–6 Alphanumeric)
+          </label>
+          <input
+            id="login-id"
+            type="text"
+            maxlength="20"
+            required
+            autocomplete="username"
+            placeholder="e.g. admin, CBI1, CBSQ, 9789"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30 focus:border-brandNavy transition"
+          />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Password
+          </label>
+          <input
+            id="login-password"
+            type="password"
+            maxlength="100"
+            required
+            autocomplete="current-password"
+            placeholder="Enter password"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30 focus:border-brandNavy transition"
+          />
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white font-bold text-sm shadow-md transition active:scale-[0.99]">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Quick Fill Demo Credentials -->
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center mb-2.5">Quick Fill Demo Accounts</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="quickFillLogin('admin', 'admin123')" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-brandRed text-[11px] font-bold transition">
+            Admin<br /><span class="font-normal opacity-80">admin</span>
+          </button>
+          <button type="button" onclick="quickFillLogin('CBI1', '1234')" class="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-brandNavy text-[11px] font-bold transition">
+            Incharge<br /><span class="font-normal opacity-80">CBI1</span>
+          </button>
+          <button type="button" onclick="quickFillLogin('CBSQ', '1234')" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brandGreen text-[11px] font-bold transition">
+            Staff<br /><span class="font-normal opacity-80">CBSQ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- MAIN APPLICATION SHELL -->
+  <!-- ========================================================= -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="header-logo-container" class="shrink-0"></div>
+          <div class="min-w-0">
+            <h1 class="text-xs sm:text-sm font-extrabold text-brandNavy truncate uppercase">
+              SURESH STAFF ATTENDANCE
+            </h1>
+            <p id="header-user-subtitle" class="text-[11px] text-slate-500 truncate"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-col items-end">
+            <div class="flex items-center gap-1.5">
+              <div id="header-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span>Syncing...</span>
+              </div>
+              <button type="button" id="header-retry-btn" onclick="retryFirebaseConnection()" class="hidden px-2 py-1 rounded-lg bg-brandNavy hover:bg-slate-800 text-white text-[10px] font-bold transition">Retry</button>
+            </div>
+            <span id="header-sync-detail" class="text-[10px] font-medium text-slate-500 max-w-[160px] sm:max-w-[240px] truncate mt-0.5">Connecting...</span>
+          </div>
+          <button id="logout-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-brandRed text-slate-700 text-xs font-bold transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-6xl mx-auto px-3 sm:px-6 border-t border-slate-100">
+        <div id="nav-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-2"></div>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5">
+
+      <!-- ===================================================== -->
+      <!-- TAB 3: DEDICATED "BATCHES" TAB (ADMIN ONLY) -->
+      <!-- ===================================================== -->
+      <section id="tab-batches" class="tab-panel hidden space-y-5">
+        <!-- Global Two-Way Sync Info Banner + Bulk Admin Controls -->
+        <div class="bg-gradient-to-r from-brandNavy to-sky-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="p-2.5 rounded-xl bg-white/15 shrink-0">
+              <i data-lucide="refresh-cw" class="w-5 h-5 text-emerald-300"></i>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold">Global Two-Way Batch Sync (Single Source of Truth)</h2>
+              <p class="text-xs text-sky-100 mt-0.5 leading-relaxed">
+                Creating, resetting, or deleting a batch here syncs immediately with the <strong>Student &amp; Staff Portal</strong> and clears allotted venues/allocations automatically.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <button type="button" onclick="syncLegacyBatchesToPortal()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-brandGreen hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+              <span>Sync Legacy Batches</span>
+              <span id="legacy-unsynced-badge" class="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-extrabold">0</span>
+            </button>
+            <button type="button" onclick="confirmResetAllBatches()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset All Batches</span>
+            </button>
+            <button type="button" onclick="confirmDeleteAllBatches()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-brandRed hover:bg-red-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Delete All Batches</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Create / Edit Batch Form -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="batch-form-title" class="text-sm sm:text-base font-extrabold text-brandNavy">Create Global Batch</h2>
+            <button id="batch-cancel-edit-btn" type="button" onclick="resetBatchForm()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Cancel Edit</button>
+          </div>
+
+          <form id="batch-manage-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="sm:col-span-2">
+                <div class="flex items-center justify-between mb-1">
+                  <label for="bm-name" class="block text-xs font-bold text-slate-700">Batch Name *</label>
+                  <span id="bm-name-count" class="text-[10px] font-semibold text-slate-400">0/100</span>
+                </div>
+                <input id="bm-name" type="text" maxlength="100" required placeholder="e.g. 2027 Class Batch A, IBPS PO Prelims Batch" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              </div>
+
+              <div>
+                <label for="bm-type" class="block text-xs font-bold text-slate-700 mb-1">Batch Type *</label>
+                <select id="bm-type" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brandNavy/30">
+                  <option value="Class Batch">Class Batch</option>
+                  <option value="Prelims Test Batch">Prelims Test Batch</option>
+                  <option value="Mains Test Batch">Mains Test Batch</option>
+                  <option value="Super Batch">Super Batch</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="bm-status" class="block text-xs font-bold text-slate-700 mb-1">Status *</label>
+                <select id="bm-status" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brandNavy/30">
+                  <option value="Active">Active</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Archived">Archived</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="bm-start-date" class="block text-xs font-bold text-slate-700 mb-1">Start Date</label>
+                <input id="bm-start-date" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              </div>
+
+              <div>
+                <label for="bm-end-date" class="block text-xs font-bold text-slate-700 mb-1">End Date (Optional)</label>
+                <input id="bm-end-date" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <div class="flex items-center justify-between mb-1">
+                  <label for="bm-notes" class="block text-xs font-bold text-slate-700">Notes (Optional)</label>
+                  <span id="bm-notes-count" class="text-[10px] font-semibold text-slate-400">0/100</span>
+                </div>
+                <input id="bm-notes" type="text" maxlength="100" placeholder="e.g. Morning 6 AM - 9 AM batch" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="batch-submit-btn" type="submit" class="px-6 py-2.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition">
+                Save &amp; Sync Batch
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Global Batches Directory -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">All Global Batches (<span id="batches-total-count">0</span>)</h2>
+              <p class="text-xs text-slate-500">Live authoritative list from <code class="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">suresh_student_portal/main/batches</code></p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input id="batches-search-input" type="text" placeholder="Search batch name..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-44 sm:w-52 focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              <select id="batches-status-filter" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                <option value="ALL">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Completed">Completed</option>
+                <option value="Archived">Archived</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="batches-directory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 4: STAFF PROFILES (ADMIN ONLY) -->
+      <!-- ===================================================== -->
+      <section id="tab-staff" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="staff-form-title" class="text-sm sm:text-base font-extrabold text-brandNavy">Register New Staff Member</h2>
+            <button id="staff-cancel-edit-btn" type="button" onclick="resetStaffForm()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Cancel Edit</button>
+          </div>
+
+          <form id="staff-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label for="staff-id" class="block text-xs font-bold text-slate-700 mb-1">Unique ID (4–6 Alphanumeric) *</label>
+                <input id="staff-id" type="text" minlength="4" maxlength="6" required placeholder="e.g. CBI1, CBSQ, 9789" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+                <p class="text-[10px] text-slate-400 mt-1">Letters &amp; numbers only (auto-uppercase)</p>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="staff-name" class="block text-xs font-bold text-slate-700">Staff Name *</label>
+                  <span id="staff-name-count" class="text-[10px] font-semibold text-slate-400">0/100</span>
+                </div>
+                <input id="staff-name" type="text" maxlength="100" required placeholder="Full Name" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              </div>
+
+              <div>
+                <label for="staff-designation" class="block text-xs font-bold text-slate-700 mb-1">Designation *</label>
+                <select id="staff-designation" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brandNavy/30">
+                  <option value="Incharge">Incharge (Tier 2 - Can Mark Attendance)</option>
+                  <option value="Staff">Staff (Tier 3 - View Own Only)</option>
+                  <option value="Staff cum Incharge">Staff cum Incharge (Tier 3 - View Own Only)</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="staff-default-subject" class="block text-xs font-bold text-slate-700">Default Subject (Optional)</label>
+                  <span id="staff-subject-count" class="text-[10px] font-semibold text-slate-400">0/100</span>
+                </div>
+                <input id="staff-default-subject" type="text" maxlength="100" placeholder="e.g. Quants, Reasoning" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="staff-batch-select" class="block text-xs font-bold text-slate-700">Default Batch (Optional)</label>
+                  <button type="button" onclick="toggleInlineBatchBox('staff')" class="text-[11px] font-bold text-brandBlue hover:underline">+ Add Batch</button>
+                </div>
+                <select id="staff-batch-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brandNavy/30"></select>
+                <div id="staff-inline-batch-box" class="hidden mt-2 flex items-center gap-1.5">
+                  <input id="staff-inline-batch-input" type="text" maxlength="100" placeholder="New global batch name..." class="flex-1 px-3 py-1.5 rounded-lg border border-sky-300 text-xs focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+                  <button type="button" onclick="addInlineBatch('staff')" class="px-3 py-1.5 rounded-lg bg-brandNavy text-white text-xs font-bold hover:bg-slate-800">Add</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="staff-password" class="block text-xs font-bold text-slate-700">Login Password *</label>
+                  <span id="staff-password-count" class="text-[10px] font-semibold text-slate-400">0/100</span>
+                </div>
+                <input id="staff-password" type="text" maxlength="100" required placeholder="Set login password" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="staff-submit-btn" type="submit" class="px-6 py-3 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-sm font-bold shadow-md transition">
+                Save Staff Profile
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Registered Staff Directory</h2>
+            <input id="staff-search" type="text" placeholder="Search by ID, Name, Batch..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+          </div>
+          <div id="staff-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 5: MONTHLY REPORTS (ADMIN ONLY) -->
+      <!-- ===================================================== -->
+      <section id="tab-reports" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="flex items-end gap-3 flex-wrap">
+            <div>
+              <label for="report-month-picker" class="block text-[11px] font-bold text-slate-500 uppercase">Select Month</label>
+              <input id="report-month-picker" type="month" class="mt-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+            </div>
+            <div>
+              <label for="report-batch-filter" class="block text-[11px] font-bold text-slate-500 uppercase">Filter by Batch</label>
+              <select id="report-batch-filter" class="mt-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white min-w-[160px]"></select>
+            </div>
+            <div>
+              <label for="report-staff-filter" class="block text-[11px] font-bold text-slate-500 uppercase">Filter by Staff</label>
+              <select id="report-staff-filter" class="mt-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white min-w-[160px]"></select>
+            </div>
+          </div>
+
+          <button type="button" onclick="exportMonthlyExcel()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-200 transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Export 4-Sheet Excel (.xlsx)</span>
+          </button>
+        </div>
+
+        <div id="report-kpi-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-sm sm:text-base font-extrabold text-brandNavy mb-3">Batch-Wise Performance Summary</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Batch Name</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Total Sessions</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Total Hours</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Active Staff</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Avg Students</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Total Students</th>
+                </tr>
+              </thead>
+              <tbody id="report-batch-summary-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-sm sm:text-base font-extrabold text-brandNavy mb-3">Staff Session Summary</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">ID</th>
+                  <th class="py-2.5 px-3 font-bold">Staff Name</th>
+                  <th class="py-2.5 px-3 font-bold">Designation</th>
+                  <th class="py-2.5 px-3 font-bold">Batches Handled</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Days</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Sessions</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Total Hours</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Avg Students</th>
+                </tr>
+              </thead>
+              <tbody id="report-staff-summary-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-sm sm:text-base font-extrabold text-brandNavy mb-3">Detailed Monthly Attendance Log</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Date</th>
+                  <th class="py-2.5 px-3 font-bold">ID</th>
+                  <th class="py-2.5 px-3 font-bold">Staff Name</th>
+                  <th class="py-2.5 px-3 font-bold">Batch</th>
+                  <th class="py-2.5 px-3 font-bold">Subject</th>
+                  <th class="py-2.5 px-3 font-bold">Timing</th>
+                  <th class="py-2.5 px-3 font-bold">Duration</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Students</th>
+                  <th class="py-2.5 px-3 font-bold">Marked By</th>
+                  <th class="py-2.5 px-3 font-bold">Last Modified</th>
+                </tr>
+              </thead>
+              <tbody id="report-detail-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 6: PERMANENT APPEND-ONLY AUDIT LOG (ADMIN ONLY) -->
+      <!-- ===================================================== -->
+      <section id="tab-audit" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="flex items-end gap-3 flex-wrap">
+            <div>
+              <label for="audit-action-filter" class="block text-[11px] font-bold text-slate-500 uppercase">Action Type</label>
+              <select id="audit-action-filter" class="mt-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white">
+                <option value="ALL">All Actions</option>
+                <option value="CREATE">Create</option>
+                <option value="EDIT">Edit</option>
+                <option value="DELETE">Delete</option>
+                <option value="BATCH">Batch</option>
+                <option value="STAFF">Staff</option>
+                <option value="SECURITY">Security / Locks</option>
+              </select>
+            </div>
+            <div class="flex-1 min-w-[220px]">
+              <label for="audit-search-input" class="block text-[11px] font-bold text-slate-500 uppercase">Search Audit Trail</label>
+              <input id="audit-search-input" type="text" placeholder="Staff, Incharge, Batch, ID..." class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+            </div>
+          </div>
+
+          <button type="button" onclick="exportAuditLogExcel()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export Full Audit Log (.xlsx)</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="mb-4">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Permanent Tamper-Evident Audit Log</h2>
+            <p id="audit-summary-subtitle" class="text-xs text-slate-500">Strictly append-only history (cannot be cleared or deleted)</p>
+          </div>
+          <div id="audit-log-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 7: ADMIN SETTINGS -->
+      <!-- ===================================================== -->
+      <section id="tab-settings" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Global Visibility & Admin Password -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Global Attendance Visibility</h2>
+              <p class="text-xs text-slate-500 mt-1">Hide all attendance records from Tier 2 Incharges and Tier 3 Staff across all dates.</p>
+              <button id="global-hide-toggle-btn" type="button" onclick="toggleGlobalHide()" class="mt-3 px-4 py-2.5 rounded-xl text-xs font-bold border transition"></button>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+              <h3 class="text-sm font-extrabold text-brandNavy">Change Admin Password</h3>
+              <form id="admin-password-form" class="mt-3 flex items-center gap-2">
+                <input id="new-admin-password" type="password" maxlength="100" required placeholder="New Admin Password" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-xs font-bold transition">Update</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Custom Logo Upload -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Custom App Logo</h2>
+              <p class="text-xs text-slate-500 mt-1">Upload an image (compressed under 400KB) to replace the default Suresh' Banking emblem.</p>
+            </div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <input id="logo-upload-input" type="file" accept="image/*" class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-brandNavy hover:file:bg-sky-100" />
+              <button type="button" onclick="resetCustomLogo()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Reset Default</button>
+            </div>
+          </div>
+
+          <!-- Transferable JSON Backup -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 lg:col-span-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Transferable Database Backup (.json)</h2>
+            <p class="text-xs text-slate-500 mt-1">Export or import the complete staff, global batches, attendance, and audit log database.</p>
+            <div class="mt-4 flex items-center gap-3 flex-wrap">
+              <button type="button" onclick="exportDatabaseJSON()" class="px-4 py-2.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-xs font-bold transition">Export JSON Backup</button>
+              <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition">
+                Import JSON Backup
+                <input id="import-json-input" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION JAVASCRIPT (FIREBASE v10.12.2 + TWO-WAY BATCH SYNC) -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      initializeFirestore,
+      getFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      memoryLocalCache,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      deleteDoc,
+      collection,
+      onSnapshot,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    /* ============================================================
+       1. EXACT FIREBASE CONFIG & COLLECTION PATHS
+       ============================================================ */
+    const userFirebaseConfig = {
+      apiKey: "AIzaSyA_z_l76Yfxy2UkntxF9csD3uYdsPGWfww",
+      authDomain: "suresh-banking-proj.firebaseapp.com",
+      projectId: "suresh-banking-proj",
+      storageBucket: "suresh-banking-proj.firebasestorage.app",
+      messagingSenderId: "359099363542",
+      appId: "1:359099363542:web:2ff567d69d9fba6f61d977",
+      measurementId: "G-4EZX8N2EYK"
+    };
+
+    const LOCAL_STORAGE_KEY = 'suresh_staff_attendance_db_v5';
+    const DEFAULT_BATCHES = ['2027 Class Batch A', 'Morning Batch', 'Evening Batch'];
+
+    let fbApp = null, db = null, auth = null;
+    let syncState = 'syncing';
+    let syncTimeoutId = null;
+    let activeUnsubscribers = [];
+    let isCloudAuthoritativeBatchesLoaded = false;
+
+    let currentUser = null;
+    let activeTab = 'batch-dashboard';
+    let editingUserId = null;
+    let editingAttendanceId = null;
+    let editingBatchId = null;
+
+    // Firestore Path Helpers
+    const getSettingsGlobalRef = () => doc(db, 'suresh_attendance_app', 'main', 'settings', 'global');
+    const getStaffColRef = () => collection(db, 'suresh_attendance_app', 'main', 'staff');
+    const getStaffDocRef = (id) => doc(db, 'suresh_attendance_app', 'main', 'staff', String(id));
+    const getAttendanceColRef = () => collection(db, 'suresh_attendance_app', 'main', 'attendance');
+    const getAttendanceDocRef = (id) => doc(db, 'suresh_attendance_app', 'main', 'attendance', String(id));
+    const getAuditColRef = () => collection(db, 'suresh_attendance_app', 'main', 'audit_logs');
+    const getAuditDocRef = (id) => doc(db, 'suresh_attendance_app', 'main', 'audit_logs', String(id));
+    // Shared Global Batches & Portal Cleanup Paths (Single Source of Truth)
+    const getSharedBatchesColRef = () => collection(db, 'suresh_student_portal', 'main', 'batches');
+    const getSharedBatchDocRef = (id) => doc(db, 'suresh_student_portal', 'main', 'batches', String(id));
+    const getSharedDailyAllocColRef = () => collection(db, 'suresh_student_portal', 'main', 'daily_allocations');
+    const getSharedPublicDailyRef = () => doc(db, 'suresh_student_portal', 'main', 'config', 'public_daily');
+
+    // Deterministic Batch ID Helper
+    function makeBatchId(name) {
+      const slug = String(name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      return 'batch_' + (slug || Date.now());
+    }
+    function getCurrentMonthISO() { return getTodayISO().slice(0, 7); }
+
+    function createDefaultDB() {
+      const today = getTodayISO();
+      return {
+        adminPassword: 'admin123',
+        customLogo: null,
+        globalHideAttendance: false,
+        lockedDates: {},
+        hiddenDates: {},
+        legacyBatchesMigrated: false,
+        legacyBatches: [...DEFAULT_BATCHES], // mirrored array from settings/global
+        portalBatches: [
+          {
+            id: makeBatchId('2027 Class Batch A'),
+            name: '2027 Class Batch A',
+            type: 'Class Batch',
+            status: 'Active',
+            startDate: today,
+            endDate: '',
+            notes: 'Default synced batch',
+            venueId: '',
+            venueName: '',
+            createdBy: 'Staff App',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          }
+        ],
+        users: [
+          { id: 'CBI1', name: 'Class Batch Incharge 1', designation: 'Incharge', password: '1234', defaultSubject: '', defaultBatch: '2027 Class Batch A' },
+          { id: 'CBSQ', name: 'Staff Quants', designation: 'Staff', password: '1234', defaultSubject: 'Quants', defaultBatch: '2027 Class Batch A' }
+        ],
+        attendance: [
+          {
+            id: 'att_seed_1',
+            date: today,
+            staffId: 'CBSQ',
+            staffName: 'Staff Quants',
+            designation: 'Staff',
+            batch: '2027 Class Batch A',
+            subject: 'Quants',
+            fromHour: 6, fromMin: 0, fromAmPm: 'AM',
+            toHour: 9, toMin: 0, toAmPm: 'AM',
+            durationMinutes: 180,
+            description: 'Quants Class',
+            studentsPresent: 356,
+            markedBy: 'CBI1',
+            markedByName: 'Class Batch Incharge 1',
+            markedById: 'CBI1',
+            markedByRole: 'Incharge',
+            markedByDisplay: 'Class Batch Incharge 1 (CBI1)',
+            markedAt: new Date().toISOString(),
+            createdAt: new Date().toISOString()
+          }
+        ],
+        auditLogs: []
+      };
+    }
+
+    function loadLocalDB() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (!Array.isArray(p.legacyBatches)) p.legacyBatches = Array.isArray(p.batches) ? p.batches : [...DEFAULT_BATCHES];
+          if (!Array.isArray(p.portalBatches)) p.portalBatches = [];
+          if (!Array.isArray(p.users)) p.users = [];
+          if (!Array.isArray(p.attendance)) p.attendance = [];
+          if (!Array.isArray(p.auditLogs)) p.auditLogs = [];
+          return p;
+        }
+      } catch (_) {}
+      return createDefaultDB();
+    }
+
+    function saveLocalDB() {
+      try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(DB)); } catch (_) {}
+    }
+
+    let DB = loadLocalDB();
+
+    /* ============================================================
+       3. UNIFIED TWO-WAY MERGED BATCHES HELPER
+       ============================================================ */
+    function getMergedBatches() {
+      const map = new Map();
+
+      // 1. Add all rich batch docs from suresh_student_portal/main/batches
+      (DB.portalBatches || []).forEach(b => {
+        if (!b || !b.name) return;
+        const key = String(b.name).trim().toLowerCase();
+        map.set(key, {
+          docId: b.id || b.docId || null,
+          name: String(b.name).trim(),
+          type: b.type || b.category || 'Class Batch',
+          status: b.status || 'Active',
+          startDate: b.startDate || '',
+          endDate: b.endDate || '',
+          notes: b.notes || '',
+          defaultVenueId: b.defaultVenueId || '',
+          source: b.source || 'Student Portal',
+          inPortal: true,
+          inLegacy: false
+        });
+      });
+
+      // 2. Merge string array from suresh_attendance_app/main/settings/global.batches
+      (DB.legacyBatches || []).forEach(rawName => {
+        const name = String(rawName || '').trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        if (map.has(key)) {
+          map.get(key).inLegacy = true;
+        } else {
+          map.set(key, {
+            docId: null,
+            name,
+            type: 'Class Batch',
+            status: 'Active',
+            startDate: '',
+            endDate: '',
+            notes: '',
+            defaultVenueId: '',
+            source: 'Staff Attendance App (Legacy)',
+            inPortal: false,
+            inLegacy: true
+          });
+        }
+      });
+
+      return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function getAllBatchNames() {
+      return getMergedBatches().map(b => b.name);
+    }
+
+    /* ============================================================
+       4. SURESH' BANKING SVG LOGO (WITH ARISE AWAKE ACHIEVE)
+       ============================================================ */
+    function getDefaultLogoSVG(size = 'large') {
+      const h = size === 'large' ? 'h-16' : 'h-9';
+      return `
+        <svg viewBox="0 0 380 115" class="${h} w-auto select-none" xmlns="http://www.w3.org/2000/svg" aria-label="Suresh Banking Logo">
+          <defs>
+            <path id="ariseArc_${size}" d="M 16,58 A 42,42 0 1,1 96,58" fill="none" />
+          </defs>
+          <circle cx="56" cy="60" r="34" fill="#0093D0" />
+          <path d="M40 38 C52 32, 70 36, 75 49 C78 58, 69 66, 63 74 C57 81, 43 83, 35 72 C29 64, 31 46, 40 38 Z" fill="#FFFFFF" opacity="0.93" />
+          <text font-family="Inter, sans-serif" font-weight="800" font-size="8.2" fill="#0B2D48" letter-spacing="1.2">
+            <textPath href="#ariseArc_${size}" startOffset="50%" text-anchor="middle">ARISE  •  AWAKE  •  ACHIEVE</textPath>
+          </text>
+          <path d="M84 18 C68 28, 58 42, 66 58 C74 74, 82 86, 60 102" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
+          <path d="M84 18 C68 28, 58 42, 66 58 C74 74, 82 86, 60 102" fill="none" stroke="#D32F2F" stroke-width="6.5" stroke-linecap="round" />
+          <text x="116" y="50" font-family="Inter, sans-serif" font-weight="900" font-style="italic" font-size="38" fill="#D32F2F" letter-spacing="1">SURESH'</text>
+          <rect x="116" y="58" width="240" height="4.5" rx="2" fill="#009E49" />
+          <text x="116" y="96" font-family="Inter, sans-serif" font-weight="900" font-style="italic" font-size="35" fill="#009E49" letter-spacing="1.5">BANKING</text>
+        </svg>
+      `;
+    }
+
+    function renderLogos() {
+      const loginEl = document.getElementById('login-logo-container');
+      const headerEl = document.getElementById('header-logo-container');
+      if (DB.customLogo) {
+        if (loginEl) loginEl.innerHTML = `<img src="${DB.customLogo}" alt="Logo" class="h-16 max-w-[260px] object-contain rounded-lg" />`;
+        if (headerEl) headerEl.innerHTML = `<img src="${DB.customLogo}" alt="Logo" class="h-9 max-w-[140px] object-contain rounded-md" />`;
+      } else {
+        if (loginEl) loginEl.innerHTML = getDefaultLogoSVG('large');
+        if (headerEl) headerEl.innerHTML = getDefaultLogoSVG('small');
+      }
+    }
+
+    /* ============================================================
+       3. SINGLE-SOURCE-OF-TRUTH GLOBAL BATCHES HELPER
+       ============================================================ */
+    function getGlobalBatches() {
+      // NEVER union or resurrect from settings/global.batches or default seeds!
+      const map = new Map();
+      (DB.portalBatches || []).forEach(b => {
+        if (!b || !b.name) return;
+        const name = String(b.name).trim();
+        const key = name.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            id: b.id || makeBatchId(name),
+            name,
+            type: b.type || b.category || 'Class Batch',
+            status: b.status || 'Active',
+            startDate: b.startDate || '',
+            endDate: b.endDate || '',
+            notes: b.notes || '',
+            venueId: b.venueId || b.defaultVenueId || '',
+            venueName: b.venueName || '',
+            createdBy: b.createdBy || b.source || 'Student Portal',
+            createdAt: b.createdAt || '',
+            updatedAt: b.updatedAt || '',
+            lastResetAt: b.lastResetAt || ''
+          });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function getAllBatchNames() {
+      return getGlobalBatches().map(b => b.name);
+    }
+
+    function getUnsyncedLegacyBatchNames() {
+      const liveSet = new Set(getAllBatchNames().map(n => n.toLowerCase()));
+      return (DB.legacyBatches || []).filter(n => {
+        const clean = String(n || '').trim();
+        return clean && !liveSet.has(clean.toLowerCase());
+      });
+    }
+    function showConfirm(title, message, onConfirm, requiredPhrase = null) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const typedWrap = document.getElementById('confirm-typed-wrap');
+      const typedLabel = document.getElementById('confirm-typed-label');
+      const typedInput = document.getElementById('confirm-typed-input');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      if (requiredPhrase) {
+        typedWrap.classList.remove('hidden');
+        typedLabel.textContent = `Type "${requiredPhrase}" to confirm`;
+        typedInput.value = '';
+        typedInput.placeholder = requiredPhrase;
+      } else {
+        typedWrap.classList.add('hidden');
+        typedInput.value = '';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (requiredPhrase) setTimeout(() => typedInput.focus(), 50);
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      okBtn.onclick = () => {
+        if (requiredPhrase && typedInput.value.trim().toUpperCase() !== requiredPhrase.toUpperCase()) {
+          showToast(`Please type "${requiredPhrase}" exactly to confirm.`, 'warning');
+          typedInput.focus();
+          return;
+        }
+        cleanup();
+        onConfirm();
+      };
+      cancelBtn.onclick = cleanup;
+    }
+
+    /* ============================================================
+       6. FIREBASE INIT, OFFLINE CACHE & REAL-TIME LISTENERS
+       ============================================================ */
+    function clearSyncTimeout() {
+      if (syncTimeoutId) { clearTimeout(syncTimeoutId); syncTimeoutId = null; }
+    }
+
+    function updateSyncBadges(state, detailText = null, showRetry = false) {
+      syncState = state;
+      if (state === 'synced') clearSyncTimeout();
+
+      const configs = {
+        synced: { cls: 'bg-emerald-50 text-brandGreen border-emerald-200', dot: 'bg-brandGreen', text: 'Cloud Synced', defaultDetail: 'Real-time Firestore Sync Active', detailCls: 'text-brandGreen' },
+        syncing: { cls: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500 animate-pulse', text: 'Syncing...', defaultDetail: 'Connecting to Firestore...', detailCls: 'text-amber-700' },
+        offline: { cls: 'bg-slate-100 text-slate-600 border-slate-300', dot: 'bg-slate-400', text: 'Offline Mode', defaultDetail: 'Using local offline cache', detailCls: 'text-slate-500' }
+      };
+      const cfg = configs[state] || configs.offline;
+      const finalDetail = detailText || cfg.defaultDetail;
+      const badgeHtml = `<span class="w-2 h-2 rounded-full ${cfg.dot}"></span><span>${cfg.text}</span>`;
+
+      ['login-sync-badge', 'header-sync-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${cfg.cls}`; el.innerHTML = badgeHtml; }
+      });
+      const ld = document.getElementById('login-sync-detail');
+      const hd = document.getElementById('header-sync-detail');
+      if (ld) { ld.className = `text-[11px] font-semibold ${cfg.detailCls}`; ld.textContent = finalDetail; }
+      if (hd) { hd.className = `text-[10px] font-semibold max-w-[160px] sm:max-w-[240px] truncate mt-0.5 ${cfg.detailCls}`; hd.textContent = finalDetail; }
+      ['login-retry-btn', 'header-retry-btn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !showRetry);
+      });
+    }
+
+    window.addEventListener('online', () => { if (db) retryFirebaseConnection(); });
+    window.addEventListener('offline', () => updateSyncBadges('offline', 'Device is offline', true));
+
+    async function saveGlobalSettingsToCloud() {
+      const currentNames = getAllBatchNames();
+      DB.legacyBatches = currentNames;
+      saveLocalDB();
+      if (!db) return;
+      updateSyncBadges('syncing', 'Saving settings...');
+      try {
+        await setDoc(getSettingsGlobalRef(), {
+          adminPassword: DB.adminPassword,
+          customLogo: DB.customLogo || null,
+          globalHideAttendance: Boolean(DB.globalHideAttendance),
+          lockedDates: DB.lockedDates || {},
+          hiddenDates: DB.hiddenDates || {},
+          batches: currentNames,
+          batchesUpdatedAt: Date.now(),
+          legacyBatchesMigrated: Boolean(DB.legacyBatchesMigrated),
+          seeded: true,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      } catch (err) {
+        console.warn('Settings sync error:', err);
+        updateSyncBadges('offline', 'Saved locally (offline)', true);
+      }
+    }
+
+    async function saveStaffToCloud(userObj) {
+      saveLocalDB();
+      if (!db) return;
+      try { await setDoc(getStaffDocRef(userObj.id), userObj); updateSyncBadges(navigator.onLine ? 'synced' : 'offline'); }
+      catch (err) { console.warn('Staff sync error:', err); updateSyncBadges('offline', 'Saved locally', true); }
+    }
+
+    async function deleteStaffFromCloud(staffId) {
+      saveLocalDB();
+      if (!db) return;
+      try { await deleteDoc(getStaffDocRef(staffId)); } catch (err) { console.warn('Delete staff error:', err); }
+    }
+
+    async function saveAttendanceToCloud(recordObj) {
+      saveLocalDB();
+      if (!db) return;
+      try { await setDoc(getAttendanceDocRef(recordObj.id), recordObj); updateSyncBadges(navigator.onLine ? 'synced' : 'offline'); }
+      catch (err) { console.warn('Attendance sync error:', err); updateSyncBadges('offline', 'Saved locally', true); }
+    }
+
+    async function deleteAttendanceFromCloud(attId) {
+      saveLocalDB();
+      if (!db) return;
+      try { await deleteDoc(getAttendanceDocRef(attId)); } catch (err) { console.warn('Delete attendance error:', err); }
+    }
+
+    async function addAuditLog(action, target, details, snapshot = null) {
+      const actor = getCurrentActorInfo();
+      const nowIso = new Date().toISOString();
+      const entry = {
+        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: nowIso,
+        month: nowIso.slice(0, 7),
+        action,
+        performedBy: actor.display,
+        performedById: actor.id,
+        performedByRole: actor.role,
+        target: String(target || ''),
+        details: String(details || ''),
+        snapshot: snapshot || null
+      };
+      if (!Array.isArray(DB.auditLogs)) DB.auditLogs = [];
+      DB.auditLogs.unshift(entry);
+      saveLocalDB();
+      if (!db) return;
+      try { await setDoc(getAuditDocRef(entry.id), entry); } catch (err) { console.warn('Audit sync error:', err); }
+    }
+
+    /* ============================================================
+       BULLETPROOF TWO-WAY GLOBAL BATCH CREATE / RESET / DELETE
+       ============================================================ */
+    async function saveGlobalBatch({ name, type = 'Class Batch', status = 'Active', startDate = '', endDate = '', notes = '', existingBatch = null }) {
+      const cleanName = String(name || '').trim().slice(0, 100);
+      if (!cleanName) return null;
+      const nowIso = new Date().toISOString();
+      const batchId = existingBatch ? existingBatch.id : makeBatchId(cleanName);
+
+      const batchPayload = {
+        id: batchId,
+        name: cleanName,
+        type: type || 'Class Batch',
+        category: type || 'Class Batch',
+        startDate: startDate || getTodayISO(),
+        endDate: endDate || '',
+        status: status || 'Active',
+        venueId: existingBatch ? (existingBatch.venueId || '') : '',
+        venueName: existingBatch ? (existingBatch.venueName || '') : '',
+        notes: String(notes || '').trim().slice(0, 100),
+        createdBy: existingBatch ? (existingBatch.createdBy || 'Staff App') : 'Staff App',
+        createdAt: existingBatch ? (existingBatch.createdAt || nowIso) : nowIso,
+        updatedAt: nowIso
+      };
+
+      const pIdx = DB.portalBatches.findIndex(b => b.id === batchId);
+      if (pIdx >= 0) DB.portalBatches[pIdx] = batchPayload;
+      else DB.portalBatches.push(batchPayload);
+      saveLocalDB();
+
+      if (db) {
+        try { await setDoc(getSharedBatchDocRef(batchId), batchPayload, { merge: true }); }
+        catch (err) { console.warn('Shared batch write error:', err); }
+      }
+      await saveGlobalSettingsToCloud();
+      await addAuditLog(
+        existingBatch ? 'BATCH_EDITED' : 'BATCH_CREATED',
+        cleanName,
+        `${existingBatch ? 'Updated' : 'Created'} global batch | Type: ${batchPayload.type} | Status: ${batchPayload.status}`
+      );
+      populateAllBatchDropdowns();
+      return batchPayload;
+    }
+
+    function clearDeletedBatchFromOpenForms(deletedName) {
+      const lower = String(deletedName || '').toLowerCase();
+      ['att-batch-select', 'staff-batch-select'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value.toLowerCase() === lower) el.value = '';
+      });
+    }
+
+    async function resetGlobalBatch(batchObj) {
+      const targetId = batchObj.id;
+      const targetNameLower = batchObj.name.trim().toLowerCase();
+      const nowIso = new Date().toISOString();
+      const actor = getCurrentActorInfo();
+
+      // Local state update
+      DB.portalBatches = DB.portalBatches.map(b => {
+        if (b.id === targetId || String(b.name || '').trim().toLowerCase() === targetNameLower) {
+          return { ...b, status: 'Active', endDate: '', venueId: '', venueName: '', lastResetAt: nowIso, lastResetBy: actor.name, updatedAt: nowIso };
+        }
+        return b;
+      });
+      saveLocalDB();
+
+      if (db) {
+        try {
+          const wb = writeBatch(db);
+          // 1. Update ALL matching docs in suresh_student_portal/main/batches
+          const bSnap = await getDocs(getSharedBatchesColRef());
+          bSnap.forEach(d => {
+            const data = d.data() || {};
+            if (d.id === targetId || String(data.name || '').trim().toLowerCase() === targetNameLower) {
+              wb.set(d.ref, {
+                status: 'Active', endDate: '', venueId: '', venueName: '', defaultVenueId: '',
+                lastResetAt: nowIso, lastResetBy: actor.name, updatedAt: nowIso
+              }, { merge: true });
+            }
+          });
+
+          // 2. Delete matching daily_allocations in Student Portal
+          const aSnap = await getDocs(getSharedDailyAllocColRef());
+          aSnap.forEach(d => {
+            const data = d.data() || {};
+            if (data.batchId === targetId || String(data.batchName || '').trim().toLowerCase() === targetNameLower) {
+              wb.delete(d.ref);
+            } else if (data[targetId]) {
+              const updatedDay = { ...data };
+              delete updatedDay[targetId];
+              wb.set(d.ref, updatedDay);
+            }
+          });
+
+          await wb.commit();
+
+          // 3. Clean config/public_daily
+          const pdSnap = await getDoc(getSharedPublicDailyRef());
+          if (pdSnap.exists()) {
+            const pd = pdSnap.data() || {};
+            const nextAlloc = pd.dailyAllocations && typeof pd.dailyAllocations === 'object' ? { ...pd.dailyAllocations } : {};
+            Object.keys(nextAlloc).forEach(dateKey => {
+              if (nextAlloc[dateKey] && typeof nextAlloc[dateKey] === 'object' && nextAlloc[dateKey][targetId]) {
+                const copy = { ...nextAlloc[dateKey] };
+                delete copy[targetId];
+                nextAlloc[dateKey] = copy;
+              }
+            });
+            await setDoc(getSharedPublicDailyRef(), { dailyAllocations: nextAlloc, batchesUpdatedAt: Date.now() }, { merge: true });
+          }
+        } catch (err) {
+          console.warn('Reset batch cloud error:', err);
+        }
+      }
+
+      await saveGlobalSettingsToCloud();
+      await addAuditLog('BATCH_RESET', batchObj.name, `Reset batch status to Active, cleared endDate/venue & daily allocations across both apps.`);
+      populateAllBatchDropdowns();
+      if (activeTab === 'batches') renderBatchesTab();
+      showToast(`Batch "${batchObj.name}" reset globally!`, 'success');
+    }
+
+    async function deleteGlobalBatch(batchObj) {
+      const targetId = batchObj.id;
+      const targetNameLower = batchObj.name.trim().toLowerCase();
+
+      // Local state update
+      DB.portalBatches = DB.portalBatches.filter(b => b.id !== targetId && String(b.name || '').trim().toLowerCase() !== targetNameLower);
+      DB.legacyBatches = DB.portalBatches.map(b => b.name);
+      saveLocalDB();
+      clearDeletedBatchFromOpenForms(batchObj.name);
+
+      if (db) {
+        try {
+          const wb = writeBatch(db);
+          // 1. Delete EVERY matching doc (including any duplicate/legacy random-ID docs)
+          const bSnap = await getDocs(getSharedBatchesColRef());
+          bSnap.forEach(d => {
+            const data = d.data() || {};
+            if (d.id === targetId || String(data.name || '').trim().toLowerCase() === targetNameLower) {
+              wb.delete(d.ref);
+            }
+          });
+
+          // 2. Delete matching daily_allocations
+          const aSnap = await getDocs(getSharedDailyAllocColRef());
+          aSnap.forEach(d => {
+            const data = d.data() || {};
+            if (data.batchId === targetId || String(data.batchName || '').trim().toLowerCase() === targetNameLower) {
+              wb.delete(d.ref);
+            } else if (data[targetId]) {
+              const updatedDay = { ...data };
+              delete updatedDay[targetId];
+              wb.set(d.ref, updatedDay);
+            }
+          });
+
+          await wb.commit();
+
+          // 3. Filter deleted batch out of config/public_daily
+          const pdSnap = await getDoc(getSharedPublicDailyRef());
+          if (pdSnap.exists()) {
+            const pd = pdSnap.data() || {};
+            const filterBatch = (b) => b && b.id !== targetId && String(b.name || '').trim().toLowerCase() !== targetNameLower;
+            const nextBatches = Array.isArray(pd.batches) ? pd.batches.filter(filterBatch) : undefined;
+            const nextActive = Array.isArray(pd.activeBatches) ? pd.activeBatches.filter(filterBatch) : undefined;
+            const nextAlloc = pd.dailyAllocations && typeof pd.dailyAllocations === 'object' ? { ...pd.dailyAllocations } : {};
+            Object.keys(nextAlloc).forEach(dateKey => {
+              if (nextAlloc[dateKey] && typeof nextAlloc[dateKey] === 'object' && nextAlloc[dateKey][targetId]) {
+                const copy = { ...nextAlloc[dateKey] };
+                delete copy[targetId];
+                nextAlloc[dateKey] = copy;
+              }
+            });
+            const updatePayload = { dailyAllocations: nextAlloc, batchesUpdatedAt: Date.now() };
+            if (nextBatches !== undefined) updatePayload.batches = nextBatches;
+            if (nextActive !== undefined) updatePayload.activeBatches = nextActive;
+            await setDoc(getSharedPublicDailyRef(), updatePayload, { merge: true });
+          }
+        } catch (err) {
+          console.warn('Delete batch cloud error:', err);
+        }
+      }
+
+      // 4. Update settings/global with exact remaining list
+      await saveGlobalSettingsToCloud();
+      await addAuditLog(
+        'BATCH_DELETED',
+        batchObj.name,
+        `Deleted global batch "${batchObj.name}" from both Staff App & Student Portal`,
+        `DELETED BATCH SNAPSHOT — ID: ${batchObj.id} | Name: ${batchObj.name} | Type: ${batchObj.type} | Status: ${batchObj.status}`
+      );
+      populateAllBatchDropdowns();
+      if (activeTab === 'batches') renderBatchesTab();
+      showToast(`Batch "${batchObj.name}" deleted globally!`, 'info');
+    }
+
+    function confirmResetAllBatches() {
+      showConfirm(
+        'Reset ALL Global Batches?',
+        'This resets EVERY batch in both apps to Active, clears end dates & assigned venues, and removes all daily allocations in the Student Portal.',
+        async () => {
+          const nowIso = new Date().toISOString();
+          const actor = getCurrentActorInfo();
+          DB.portalBatches = DB.portalBatches.map(b => ({
+            ...b, status: 'Active', endDate: '', venueId: '', venueName: '', lastResetAt: nowIso, lastResetBy: actor.name, updatedAt: nowIso
+          }));
+          saveLocalDB();
+
+          if (db) {
+            try {
+              const wb = writeBatch(db);
+              const bSnap = await getDocs(getSharedBatchesColRef());
+              bSnap.forEach(d => wb.set(d.ref, { status: 'Active', endDate: '', venueId: '', venueName: '', defaultVenueId: '', lastResetAt: nowIso, lastResetBy: actor.name, updatedAt: nowIso }, { merge: true }));
+              const aSnap = await getDocs(getSharedDailyAllocColRef());
+              aSnap.forEach(d => wb.delete(d.ref));
+              await wb.commit();
+              await setDoc(getSharedPublicDailyRef(), { dailyAllocations: {}, batchesUpdatedAt: Date.now() }, { merge: true });
+            } catch (err) { console.warn('Reset all error:', err); }
+          }
+          await saveGlobalSettingsToCloud();
+          await addAuditLog('ALL_BATCHES_RESET', 'All Global Batches', 'Reset all batches to Active and cleared all daily allocations across both apps.');
+          populateAllBatchDropdowns();
+          renderBatchesTab();
+          showToast('All global batches have been reset!', 'success');
+        },
+        'RESET ALL'
+      );
+    }
+
+    function confirmDeleteAllBatches() {
+      showConfirm(
+        'Delete ALL Global Batches?',
+        'This permanently deletes EVERY batch from BOTH Staff Attendance App and Student & Staff Portal (new students cannot enroll until new batches are created). Historical attendance records remain intact.',
+        async () => {
+          DB.portalBatches = [];
+          DB.legacyBatches = [];
+          saveLocalDB();
+
+          if (db) {
+            try {
+              const wb = writeBatch(db);
+              const bSnap = await getDocs(getSharedBatchesColRef());
+              bSnap.forEach(d => wb.delete(d.ref));
+              const aSnap = await getDocs(getSharedDailyAllocColRef());
+              aSnap.forEach(d => wb.delete(d.ref));
+              await wb.commit();
+              await setDoc(getSharedPublicDailyRef(), { batches: [], activeBatches: [], dailyAllocations: {}, batchesUpdatedAt: Date.now() }, { merge: true });
+            } catch (err) { console.warn('Delete all error:', err); }
+          }
+          await saveGlobalSettingsToCloud();
+          await addAuditLog('ALL_BATCHES_DELETED', 'All Global Batches', 'Deleted all global batches and daily allocations across both apps.');
+          populateAllBatchDropdowns();
+          renderBatchesTab();
+          showToast('All global batches deleted!', 'info');
+        },
+        'DELETE ALL'
+      );
+    }
+
+    async function syncLegacyBatchesToPortal() {
+      const unsyncedNames = getUnsyncedLegacyBatchNames();
+      if (unsyncedNames.length === 0) {
+        showToast('No unsynced legacy batches found.', 'info');
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      for (const name of unsyncedNames) {
+        const batchId = makeBatchId(name);
+        const payload = {
+          id: batchId, name, type: 'Class Batch', category: 'Class Batch',
+          startDate: getTodayISO(), endDate: '', status: 'Active',
+          venueId: '', venueName: '', notes: 'Migrated from Staff App legacy list',
+          createdBy: 'Staff App', createdAt: nowIso, updatedAt: nowIso
+        };
+        DB.portalBatches.push(payload);
+        if (db) {
+          try { await setDoc(getSharedBatchDocRef(batchId), payload, { merge: true }); } catch (_) {}
+        }
+      }
+      DB.legacyBatchesMigrated = true;
+      await saveGlobalSettingsToCloud();
+      await addAuditLog('BATCH_LEGACY_SYNC', `${unsyncedNames.length} Batch(es)`, `Manually migrated legacy batches: ${unsyncedNames.join(', ')}`);
+      renderBatchesTab();
+      showToast(`Migrated ${unsyncedNames.length} legacy batch(es) to Global Batches!`, 'success');
+    }
+
+      // Update local legacyBatches string array
+      if (oldName && oldName.toLowerCase() !== cleanName.toLowerCase()) {
+        DB.legacyBatches = DB.legacyBatches.filter(b => b.toLowerCase() !== oldName.toLowerCase());
+      }
+      if (!DB.legacyBatches.some(b => b.toLowerCase() === cleanName.toLowerCase())) {
+        DB.legacyBatches.push(cleanName);
+      }
+
+      saveLocalDB();
+
+      // 1. Write to suresh_student_portal/main/batches
+      if (db) {
+        try { await setDoc(getSharedBatchDocRef(docId), batchPayload); }
+        catch (err) { console.warn('Shared batch write error:', err); }
+      }
+      // 2. Write to suresh_attendance_app/main/settings/global
+      await saveGlobalSettingsToCloud();
+      // 3. Audit Log
+      await addAuditLog(
+        oldName ? 'BATCH_EDITED' : 'BATCH_CREATED',
+        cleanName,
+        `${oldName ? `Updated batch (was "${oldName}")` : 'Created global batch'} | Type: ${batchPayload.type} | Status: ${batchPayload.status} | Synced to Student Portal`
+      );
+
+      populateAllBatchDropdowns();
+      return batchPayload;
+    }
+
+    async function deleteGlobalBatchBothWays(batchObj) {
+      const key = batchObj.name.toLowerCase();
+      DB.portalBatches = DB.portalBatches.filter(b => b.id !== batchObj.docId && String(b.name).toLowerCase() !== key);
+      DB.legacyBatches = DB.legacyBatches.filter(b => String(b).toLowerCase() !== key);
+      saveLocalDB();
+
+      if (db && batchObj.docId) {
+        try { await deleteDoc(getSharedBatchDocRef(batchObj.docId)); }
+        catch (err) { console.warn('Delete shared batch error:', err); }
+      }
+      await saveGlobalSettingsToCloud();
+      await addAuditLog(
+        'BATCH_DELETED',
+        batchObj.name,
+        `Deleted global batch "${batchObj.name}" from both Staff App & Student Portal`,
+        `DELETED BATCH — Name: ${batchObj.name} | Type: ${batchObj.type} | Status: ${batchObj.status} | Source: ${batchObj.source}`
+      );
+      populateAllBatchDropdowns();
+    }
+
+    async function syncLegacyBatchesToPortal(silent = false) {
+      const merged = getMergedBatches();
+      const unsynced = merged.filter(b => !b.inPortal);
+      if (unsynced.length === 0) {
+        if (!silent) showToast('All batches are already synced with Student Portal!', 'info');
+        return 0;
+      }
+
+      const actor = getCurrentActorInfo();
+      const nowIso = new Date().toISOString();
+      for (const item of unsynced) {
+        const docId = `bat_leg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const code = item.name.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 5) || 'BAT';
+        const payload = {
+          id: docId,
+          name: item.name,
+          code,
+          type: 'Class Batch',
+          category: 'Class Batch',
+          status: 'Active',
+          startDate: getTodayISO(),
+          endDate: '',
+          notes: 'Synced from Staff Attendance App legacy list',
+          defaultVenueId: '',
+          source: 'Staff Attendance App',
+          createdBy: actor.display,
+          createdAt: nowIso
+        };
+        DB.portalBatches.push(payload);
+        if (db) {
+          try { await setDoc(getSharedBatchDocRef(docId), payload); } catch (err) { console.warn('Legacy sync err:', err); }
+        }
+      }
+
+      await saveGlobalSettingsToCloud();
+      await addAuditLog('BATCH_LEGACY_SYNC', `${unsynced.length} Batch(es)`, `Reconciled legacy batches to Student Portal: ${unsynced.map(u => u.name).join(', ')}`);
+      if (!silent) showToast(`Synced ${unsynced.length} legacy batch(es) to Student Portal!`, 'success');
+      if (activeTab === 'batches') renderBatchesTab();
+      return unsynced.length;
+    }
+
+    async function seedCloudIfEmpty() {
+      const cfgSnap = await getDoc(getSettingsGlobalRef());
+      if (!cfgSnap.exists()) {
+        const seed = createDefaultDB();
+        const wb = writeBatch(db);
+        wb.set(getSettingsGlobalRef(), {
+          adminPassword: seed.adminPassword,
+          customLogo: seed.customLogo,
+          globalHideAttendance: seed.globalHideAttendance,
+          lockedDates: seed.lockedDates,
+          hiddenDates: seed.hiddenDates,
+          batches: seed.legacyBatches,
+          seeded: true,
+          updatedAt: new Date().toISOString()
+        });
+        seed.users.forEach(u => wb.set(getStaffDocRef(u.id), u));
+        seed.attendance.forEach(a => wb.set(getAttendanceDocRef(a.id), a));
+        seed.portalBatches.forEach(b => wb.set(getSharedBatchDocRef(b.id), b));
+        await wb.commit();
+      }
+    }
+
+    function detachRealtimeListeners() {
+      activeUnsubscribers.forEach(u => { try { u(); } catch (_) {} });
+      activeUnsubscribers = [];
+    }
+
+    function attachRealtimeListeners() {
+      detachRealtimeListeners();
+      // 1. Settings Global (does NOT resurrect deleted batches)
+      const unsubSettings = onSnapshot(getSettingsGlobalRef(), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          DB.adminPassword = data.adminPassword || 'admin123';
+          DB.customLogo = data.customLogo || null;
+          DB.globalHideAttendance = Boolean(data.globalHideAttendance);
+          DB.lockedDates = data.lockedDates || {};
+          DB.hiddenDates = data.hiddenDates || {};
+          DB.legacyBatches = Array.isArray(data.batches) ? data.batches : [];
+          DB.legacyBatchesMigrated = Boolean(data.legacyBatchesMigrated);
+          saveLocalDB();
+          renderLogos();
+          if (currentUser && !editingUserId && !editingAttendanceId && !editingBatchId) renderActiveTab();
+        }
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      }, (err) => {
+        console.warn('Settings listener error:', err);
+        updateSyncBadges('offline', 'Offline cache active', true);
+      });
+
+      // 2. Shared Global Batches — SOLE AUTHORITATIVE SOURCE OF TRUTH
+      const unsubSharedBatches = onSnapshot(getSharedBatchesColRef(), (snap) => {
+        isCloudAuthoritativeBatchesLoaded = true;
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        DB.portalBatches = list;
+        saveLocalDB();
+        populateAllBatchDropdowns();
+        if (currentUser && !editingBatchId) renderActiveTab();
+        updateSyncBadges(navigator.onLine ? 'synced' : 'offline');
+      }, (err) => {
+        console.warn('Shared batches listener error:', err);
+      });
+
+      // 3. Staff Collection
+      const unsubStaff = onSnapshot(getStaffColRef(), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push(d.data()));
+        list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        DB.users = list;
+        saveLocalDB();
+        if (currentUser && !editingUserId && !editingAttendanceId) renderActiveTab();
+      });
+
+      // 4. Attendance Collection
+      const unsubAtt = onSnapshot(getAttendanceColRef(), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push(d.data()));
+        list.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+        DB.attendance = list;
+        saveLocalDB();
+        if (currentUser && !editingAttendanceId) renderActiveTab();
+      });
+
+      // 5. Audit Logs Collection
+      const unsubAudit = onSnapshot(getAuditColRef(), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push(d.data()));
+        list.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+        DB.auditLogs = list;
+        saveLocalDB();
+        if (currentUser && (activeTab === 'audit' || activeTab === 'reports')) renderActiveTab();
+      });
+
+      activeUnsubscribers.push(unsubSettings, unsubSharedBatches, unsubStaff, unsubAtt, unsubAudit);
+    }
+
+    async function initFirebase() {
+      clearSyncTimeout();
+      updateSyncBadges('syncing', 'Connecting to Firestore...', false);
+      syncTimeoutId = setTimeout(() => {
+        if (syncState === 'syncing') updateSyncBadges('offline', 'Offline Mode (Local Cache)', true);
+      }, 9000);
+
+      try {
+        if (!fbApp) fbApp = getApps().length ? getApps()[0] : initializeApp(userFirebaseConfig);
+        if (!auth) auth = getAuth(fbApp);
+        if (!db) {
+          try {
+            db = initializeFirestore(fbApp, {
+              localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+            });
+          } catch (_) {
+            try { db = initializeFirestore(fbApp, { localCache: memoryLocalCache() }); }
+            catch (__) { db = getFirestore(fbApp); }
+          }
+        }
+        try { if (!auth.currentUser) await signInAnonymously(auth); } catch (_) {}
+        await seedCloudIfEmpty();
+        attachRealtimeListeners();
+      } catch (err) {
+        console.warn('Firebase init fallback to localStorage:', err);
+        clearSyncTimeout();
+        updateSyncBadges('offline', 'Offline Mode (Local Cache)', true);
+      }
+    }
+
+    function retryFirebaseConnection() {
+      detachRealtimeListeners();
+      initFirebase();
+    }
+
+    /* ============================================================
+       7. AUTHENTICATION & NAVIGATION
+       ============================================================ */
+    function quickFillLogin(id, pass) {
+      document.getElementById('login-id').value = id;
+      document.getElementById('login-password').value = pass;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawId = document.getElementById('login-id').value.trim();
+      const pass = document.getElementById('login-password').value;
+
+      if (rawId.toLowerCase() === 'admin') {
+        if (pass === DB.adminPassword) {
+          loginSuccess({ role: 'admin', id: 'ADMIN', name: 'Administrator', designation: 'Admin' });
+        } else {
+          showToast('Incorrect Admin password.', 'error');
+        }
+        return;
+      }
+
+      const normalizedId = rawId.toUpperCase();
+      const found = DB.users.find(u => String(u.id).toUpperCase() === normalizedId && u.password === pass);
+      if (!found) {
+        showToast('Invalid Staff ID or Password.', 'error');
+        return;
+      }
+
+      const role = found.designation === 'Incharge' ? 'incharge' : 'staff';
+      loginSuccess({
+        role,
+        id: String(found.id).toUpperCase(),
+        name: found.name,
+        designation: found.designation,
+        defaultBatch: found.defaultBatch || ''
+      });
+    });
+
+    function loginSuccess(user) {
+      currentUser = user;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+
+      const roleLabel = user.role === 'admin' ? 'Tier 1: Admin' : (user.role === 'incharge' ? 'Tier 2: Incharge' : 'Tier 3: Staff');
+      document.getElementById('header-user-subtitle').textContent = `${user.name} (${user.id}) • ${roleLabel}`;
+
+      buildNavigationTabs();
+      switchTab(user.role === 'staff' ? 'my-attendance' : 'batch-dashboard');
+      lucide.createIcons();
+      showToast(`Welcome, ${user.name}!`, 'success');
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      currentUser = null;
+      editingUserId = null;
+      editingAttendanceId = null;
+      editingBatchId = null;
+      document.getElementById('login-password').value = '';
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      showToast('Logged out.', 'info');
+    });
+
+    function buildNavigationTabs() {
+      const nav = document.getElementById('nav-tabs');
+      let tabs = [];
+      if (currentUser.role === 'staff') {
+        tabs = [{ id: 'my-attendance', label: 'My Attendance' }];
+      } else if (currentUser.role === 'incharge') {
+        tabs = [
+          { id: 'batch-dashboard', label: 'Batch Dashboard' },
+          { id: 'attendance', label: 'Daily Attendance' }
+        ];
+      } else {
+        tabs = [
+          { id: 'batch-dashboard', label: 'Batch Dashboard' },
+          { id: 'attendance', label: 'Daily Attendance' },
+          { id: 'batches', label: 'Batches' },
+          { id: 'staff', label: 'Staff Profiles' },
+          { id: 'reports', label: 'Monthly Reports' },
+          { id: 'audit', label: 'Audit Log' },
+          { id: 'settings', label: 'Settings' }
+        ];
+      }
+      nav.innerHTML = tabs.map(t => `
+        <button type="button" data-tab="${t.id}" onclick="switchTab('${t.id}')" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition">${t.label}</button>
+      `).join('');
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById(`tab-${tabId}`);
+      if (panel) panel.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tabId
+          ? 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-brandNavy text-white shadow-sm transition'
+          : 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition';
+      });
+      renderActiveTab();
+      lucide.createIcons();
+    }
+
+    function renderActiveTab() {
+      if (!currentUser) return;
+      populateAllBatchDropdowns();
+      if (activeTab === 'my-attendance') renderMyAttendanceTab();
+      if (activeTab === 'batch-dashboard') renderBatchDashboardTab();
+      if (activeTab === 'attendance') renderAttendanceTab();
+      if (activeTab === 'batches' && currentUser.role === 'admin') renderBatchesTab();
+      if (activeTab === 'staff' && currentUser.role === 'admin') renderStaffTab();
+      if (activeTab === 'reports' && currentUser.role === 'admin') renderReportsTab();
+      if (activeTab === 'audit' && currentUser.role === 'admin') renderAuditTab();
+      if (activeTab === 'settings' && currentUser.role === 'admin') renderSettingsTab();
+    }
+
+    /* ============================================================
+       8. BATCH DROPDOWNS & INLINE QUICK-ADD
+       ============================================================ */
+    function populateAllBatchDropdowns() {
+      const names = getAllBatchNames();
+
+      const fillOpt = (id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = `<option value="">-- Optional / None --</option>` +
+          names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        if (names.includes(prev)) el.value = prev;
+      };
+      fillOpt('att-batch-select');
+      fillOpt('staff-batch-select');
+
+      const dashSel = document.getElementById('dash-batch-select');
+      if (dashSel) {
+        const prev = dashSel.value;
+        dashSel.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') +
+          `<option value="__UNASSIGNED__">Unassigned / No Batch</option>`;
+        if (prev && [...names, '__UNASSIGNED__'].includes(prev)) dashSel.value = prev;
+        else dashSel.value = names[0] || '__UNASSIGNED__';
+      }
+
+      const repFilt = document.getElementById('report-batch-filter');
+      if (repFilt) {
+        const prev = repFilt.value || '__ALL__';
+        const liveSet = new Set(names.map(n => n.toLowerCase()));
+        const historicalDeleted = Array.from(new Set(
+          (DB.attendance || []).map(a => String(a.batch || '').trim()).filter(b => b && !liveSet.has(b.toLowerCase()))
+        )).sort();
+
+        repFilt.innerHTML = `<option value="__ALL__">All Batches</option>` +
+          names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') +
+          historicalDeleted.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)} (Deleted)</option>`).join('') +
+          `<option value="__UNASSIGNED__">Unassigned / No Batch</option>`;
+        const validOpts = ['__ALL__', '__UNASSIGNED__', ...names, ...historicalDeleted];
+        repFilt.value = validOpts.includes(prev) ? prev : '__ALL__';
+      }
+    }
+
+    function toggleInlineBatchBox(prefix) {
+      const box = document.getElementById(`${prefix}-inline-batch-box`);
+      const inp = document.getElementById(`${prefix}-inline-batch-input`);
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden') && inp) inp.focus();
+    }
+
+    async function addInlineBatch(prefix) {
+      const inp = document.getElementById(`${prefix}-inline-batch-input`);
+      const sel = document.getElementById(`${prefix}-batch-select`);
+      const box = document.getElementById(`${prefix}-inline-batch-box`);
+      if (!inp) return;
+      const name = inp.value.trim();
+      if (!name) { showToast('Enter a batch name.', 'warning'); return; }
+      const existing = getGlobalBatches().find(b => b.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        if (sel) sel.value = existing.name;
+        inp.value = '';
+        if (box) box.classList.add('hidden');
+        showToast(`Batch "${existing.name}" selected.`, 'info');
+        return;
+      }
+      const saved = await saveGlobalBatch({ name });
+      if (saved) {
+        inp.value = '';
+        if (box) box.classList.add('hidden');
+        if (sel) sel.value = saved.name;
+        showToast(`Global batch "${saved.name}" created & synced!`, 'success');
+      }
+    }
+
+    /* ============================================================
+       9. DEDICATED "BATCHES" TAB (ADMIN ONLY)
+       ============================================================ */
+    document.getElementById('batch-manage-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('bm-name').value.trim().slice(0, 100);
+      const type = document.getElementById('bm-type').value;
+      const status = document.getElementById('bm-status').value;
+      const startDate = document.getElementById('bm-start-date').value;
+      const endDate = document.getElementById('bm-end-date').value;
+      const notes = document.getElementById('bm-notes').value.trim().slice(0, 100);
+
+      const all = getGlobalBatches();
+      const editingObj = editingBatchId ? all.find(b => b.id === editingBatchId) : null;
+      const dup = all.find(b => b.name.toLowerCase() === name.toLowerCase() && b.id !== editingBatchId);
+      if (dup) { showToast(`Batch "${dup.name}" already exists.`, 'error'); return; }
+
+      await saveGlobalBatch({ name, type, status, startDate, endDate, notes, existingBatch: editingObj });
+      resetBatchForm();
+      renderBatchesTab();
+      showToast(editingObj ? `Updated batch "${name}"!` : `Created & synced batch "${name}"!`, 'success');
+    });
+
+    function editBatch(batchId) {
+      const b = getGlobalBatches().find(x => x.id === batchId);
+      if (!b) return;
+      editingBatchId = b.id;
+      document.getElementById('batch-form-title').textContent = `Edit Global Batch (${b.name})`;
+      document.getElementById('batch-submit-btn').textContent = 'Update & Sync Batch';
+      document.getElementById('batch-cancel-edit-btn').classList.remove('hidden');
+
+      document.getElementById('bm-name').value = b.name;
+      document.getElementById('bm-type').value = b.type || 'Class Batch';
+      document.getElementById('bm-status').value = b.status || 'Active';
+      document.getElementById('bm-start-date').value = b.startDate || '';
+      document.getElementById('bm-end-date').value = b.endDate || '';
+      document.getElementById('bm-notes').value = b.notes || '';
+      updateCharCounters();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetBatchForm() {
+      editingBatchId = null;
+      document.getElementById('batch-form-title').textContent = 'Create Global Batch';
+      document.getElementById('batch-submit-btn').textContent = 'Save & Sync Batch';
+      document.getElementById('batch-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('batch-manage-form').reset();
+      document.getElementById('bm-start-date').value = getTodayISO();
+      updateCharCounters();
+    }
+
+    function confirmResetBatch(batchId) {
+      const b = getGlobalBatches().find(x => x.id === batchId);
+      if (!b) return;
+      showConfirm(
+        `Reset Batch "${b.name}"?`,
+        'This will reset the batch status to Active, clear its End Date, clear any assigned GPS Venue, and remove active daily allocations for this batch in the Student Portal (affecting both apps immediately).',
+        () => resetGlobalBatch(b)
+      );
+    }
+
+    function confirmDeleteBatch(batchId) {
+      const b = getGlobalBatches().find(x => x.id === batchId);
+      if (!b) return;
+      showConfirm(
+        `Delete Batch "${b.name}"?`,
+        'Deleting removes this batch globally from BOTH Staff Attendance App and Student & Staff Portal (new students cannot be enrolled in it). Historical attendance records remain intact.',
+        () => deleteGlobalBatch(b)
+      );
+    }
+
+    document.getElementById('batches-search-input').addEventListener('input', renderBatchesTab);
+    document.getElementById('batches-status-filter').addEventListener('change', renderBatchesTab);
+
+    function renderBatchesTab() {
+      if (!document.getElementById('bm-start-date').value) document.getElementById('bm-start-date').value = getTodayISO();
+      const all = getGlobalBatches();
+      document.getElementById('legacy-unsynced-badge').textContent = getUnsyncedLegacyBatchNames().length;
+
+      const q = (document.getElementById('batches-search-input').value || '').trim().toLowerCase();
+      const stFilt = document.getElementById('batches-status-filter').value || 'ALL';
+      const filtered = all.filter(b =>
+        (!q || b.name.toLowerCase().includes(q) || b.type.toLowerCase().includes(q)) &&
+        (stFilt === 'ALL' || b.status === stFilt)
+      );
+
+      document.getElementById('batches-total-count').textContent = filtered.length;
+      const container = document.getElementById('batches-directory-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-full p-8 text-center text-xs text-slate-400">No global batches found.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => {
+        const staffCount = DB.users.filter(u => String(u.defaultBatch || '').toLowerCase() === b.name.toLowerCase()).length;
+        const statusCls = b.status === 'Active'
+          ? 'bg-emerald-50 text-brandGreen border-emerald-200'
+          : b.status === 'Completed'
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+        const originBadge = String(b.createdBy).toLowerCase().includes('staff')
+          ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 text-brandBlue border border-sky-200 text-[10px] font-bold">Staff App</span>`
+          : `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Student Portal</span>`;
+        const venueBadge = (b.venueName || b.venueId)
+          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-brandGreen border border-emerald-200 text-[10px] font-bold">Venue: ${escapeHtml(b.venueName || b.venueId)}</span>`
+          : '';
+
+        const safeId = escapeHtml(b.id).replace(/'/g, "\\'");
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white transition flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-brandNavy">${escapeHtml(b.name)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${statusCls}">${escapeHtml(b.status)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 text-[10px] font-bold">${escapeHtml(b.type)}</span>
+                ${originBadge}
+                ${venueBadge}
+                <span class="text-[11px] font-semibold text-slate-500">• ${staffCount} Staff</span>
+              </div>
+              ${b.notes ? `<p class="text-xs text-slate-500">${escapeHtml(b.notes)}</p>` : ''}
+            </div>
+            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+              <button type="button" onclick="editBatch('${safeId}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-brandNavy text-[11px] font-bold">Edit</button>
+              <button type="button" onclick="confirmResetBatch('${safeId}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold">Reset</button>
+              <button type="button" onclick="confirmDeleteBatch('${safeId}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed text-[11px] font-bold">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ============================================================
+       10. TIME & DURATION HELPERS (1-12 HOURS, 00-59 MINUTES)
+       ============================================================ */
+    function initTimeDropdowns() {
+      const hourHtml = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${String(i + 1).padStart(2, '0')}</option>`).join('');
+      const minHtml = Array.from({ length: 60 }, (_, i) => `<option value="${i}">${String(i).padStart(2, '0')}</option>`).join('');
+
+      document.getElementById('att-from-hour').innerHTML = hourHtml;
+      document.getElementById('att-to-hour').innerHTML = hourHtml;
+      document.getElementById('att-from-min').innerHTML = minHtml;
+      document.getElementById('att-to-min').innerHTML = minHtml;
+
+      document.getElementById('att-from-hour').value = '6';
+      document.getElementById('att-from-min').value = '0';
+      document.getElementById('att-from-ampm').value = 'AM';
+      document.getElementById('att-to-hour').value = '9';
+      document.getElementById('att-to-min').value = '0';
+      document.getElementById('att-to-ampm').value = 'AM';
+
+      ['att-from-hour', 'att-from-min', 'att-from-ampm', 'att-to-hour', 'att-to-min', 'att-to-ampm'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateDurationPreview);
+      });
+      updateDurationPreview();
+    }
+
+    function to24HourMinutes(hour, min, ampm) {
+      let h = Number(hour) % 12;
+      if (ampm === 'PM') h += 12;
+      return h * 60 + Number(min);
+    }
+
+    function calcDurationMinutes(fh, fm, fa, th, tm, ta) {
+      return to24HourMinutes(th, tm, ta) - to24HourMinutes(fh, fm, fa);
+    }
+
+    function formatDuration(totalMins) {
+      if (totalMins <= 0) return 'Invalid Timing';
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${hrs} hr${hrs !== 1 ? 's' : ''} ${mins} min${mins !== 1 ? 's' : ''}`;
+    }
+
+    function formatTimeLabel(h, m, ampm) {
+      return `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')} ${ampm === 'AM' ? 'A.M.' : 'P.M.'}`;
+    }
+
+    function updateDurationPreview() {
+      const mins = calcDurationMinutes(
+        document.getElementById('att-from-hour').value, document.getElementById('att-from-min').value, document.getElementById('att-from-ampm').value,
+        document.getElementById('att-to-hour').value, document.getElementById('att-to-min').value, document.getElementById('att-to-ampm').value
+      );
+      const preview = document.getElementById('att-duration-preview');
+      if (mins <= 0) {
+        preview.className = 'w-full px-3 py-2.5 rounded-xl border border-red-200 bg-red-50 text-brandRed text-sm font-bold';
+        preview.textContent = 'End time must be after start time';
+      } else {
+        preview.className = 'w-full px-3 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-brandGreen text-sm font-bold';
+        preview.textContent = `${formatDuration(mins)} (1 Session)`;
+      }
+    }
+
+    /* ============================================================
+       11. TIER 3 PERSONAL DASHBOARD
+       ============================================================ */
+    document.getElementById('my-month-picker').addEventListener('change', renderMyAttendanceTab);
+
+    function renderMyAttendanceTab() {
+      const mp = document.getElementById('my-month-picker');
+      if (!mp.value) mp.value = getCurrentMonthISO();
+      const month = mp.value;
+
+      document.getElementById('my-staff-id-badge').textContent = currentUser.id;
+      document.getElementById('my-staff-name').textContent = currentUser.name;
+      document.getElementById('my-staff-meta').textContent = `${currentUser.designation} • View-Only Personal Attendance`;
+
+      if (DB.globalHideAttendance) {
+        document.getElementById('my-kpi-grid').innerHTML = '';
+        document.getElementById('my-attendance-list').innerHTML = `<div class="p-6 text-center rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Attendance records are currently hidden by Admin.</div>`;
+        return;
+      }
+
+      const records = DB.attendance
+        .filter(a => String(a.staffId).toUpperCase() === currentUser.id && String(a.date || '').startsWith(month) && !DB.hiddenDates?.[a.date])
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+      const totalMins = records.reduce((s, r) => s + (Number(r.durationMinutes) || 0), 0);
+      const days = new Set(records.map(r => r.date)).size;
+      const batches = new Set(records.map(r => r.batch).filter(Boolean)).size;
+
+      document.getElementById('my-kpi-grid').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Sessions</p><p class="text-2xl font-extrabold text-brandNavy mt-1">${records.length}</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Total Hours</p><p class="text-2xl font-extrabold text-brandGreen mt-1">${(totalMins / 60).toFixed(1)}h</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Days Worked</p><p class="text-2xl font-extrabold text-brandBlue mt-1">${days}</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Batches</p><p class="text-2xl font-extrabold text-slate-800 mt-1">${batches}</p></div>
+      `;
+
+      document.getElementById('my-attendance-list').innerHTML = records.length === 0
+        ? `<div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-slate-400 text-xs">No attendance sessions recorded for ${month}.</div>`
+        : records.map(r => `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-extrabold text-brandNavy">${escapeHtml(r.date)} • ${escapeHtml(r.subject)}</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-brandGreen font-bold">${formatDuration(r.durationMinutes)}</span>
+            </div>
+            <p class="text-slate-600">${formatTimeLabel(r.fromHour, r.fromMin, r.fromAmPm)} to ${formatTimeLabel(r.toHour, r.toMin, r.toAmPm)} • Batch: <strong>${escapeHtml(r.batch || 'None')}</strong> • Students: <strong>${r.studentsPresent}</strong></p>
+            <p class="text-slate-500">${escapeHtml(r.description)} • Marked by: ${escapeHtml(r.markedByDisplay || 'Legacy')}</p>
+          </div>
+        `).join('');
+    }
+
+    /* ============================================================
+       12. DAILY ATTENDANCE TAB
+       ============================================================ */
+    function renderAttendanceTab() {
+      const dp = document.getElementById('att-date-picker');
+      if (!dp.value) dp.value = getTodayISO();
+      const selectedDate = dp.value;
+
+      const isLocked = Boolean(DB.lockedDates?.[selectedDate]);
+      const isHiddenDate = Boolean(DB.hiddenDates?.[selectedDate]);
+      const isGlobalHidden = Boolean(DB.globalHideAttendance);
+
+      const badges = [
+        isLocked
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-brandRed border border-red-200">Day Locked</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-brandGreen border border-emerald-200">Open for Entry</span>`
+      ];
+      if (isHiddenDate || isGlobalHidden) {
+        badges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Hidden from Staff</span>`);
+      }
+      document.getElementById('date-status-badges').innerHTML = badges.join('');
+
+      const adminControls = document.getElementById('admin-day-controls');
+      if (currentUser.role === 'admin') {
+        adminControls.classList.remove('hidden');
+        const lockBtn = document.getElementById('toggle-lock-day-btn');
+        lockBtn.textContent = isLocked ? 'Unlock Day' : 'Lock Day';
+        lockBtn.className = isLocked
+          ? 'px-3.5 py-2 rounded-xl text-xs font-bold border bg-emerald-50 text-brandGreen border-emerald-200 hover:bg-emerald-100 transition'
+          : 'px-3.5 py-2 rounded-xl text-xs font-bold border bg-red-50 text-brandRed border-red-200 hover:bg-red-100 transition';
+
+        const hideBtn = document.getElementById('toggle-hide-day-btn');
+        hideBtn.textContent = isHiddenDate ? 'Unhide Day' : 'Hide Day';
+        hideBtn.className = isHiddenDate
+          ? 'px-3.5 py-2 rounded-xl text-xs font-bold border bg-sky-50 text-brandBlue border-sky-200 hover:bg-sky-100 transition'
+          : 'px-3.5 py-2 rounded-xl text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition';
+      } else {
+        adminControls.classList.add('hidden');
+      }
+
+      const formCard = document.getElementById('attendance-form-card');
+      const canMark = currentUser.role === 'admin' || (currentUser.role === 'incharge' && !isLocked);
+      if (canMark) {
+        formCard.classList.remove('hidden');
+        populateAttendanceStaffSelect();
+      } else {
+        formCard.classList.add('hidden');
+      }
+
+      renderDailyAttendanceList(selectedDate, isLocked, isHiddenDate || isGlobalHidden);
+    }
+
+    function populateAttendanceStaffSelect() {
+      const sel = document.getElementById('att-staff-select');
+      const prev = sel.value;
+      const eligible = DB.users.filter(u => currentUser.role === 'admin' || u.designation !== 'Incharge' || String(u.id).toUpperCase() === currentUser.id);
+      sel.innerHTML = `<option value="">-- Select Staff --</option>` +
+        eligible.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)} (${escapeHtml(u.id)})</option>`).join('');
+      if (prev && eligible.some(u => u.id === prev)) sel.value = prev;
+      updateSelectedStaffMeta(false);
+    }
+
+    function updateSelectedStaffMeta(autoFill = true) {
+      const staffId = document.getElementById('att-staff-select').value;
+      const found = DB.users.find(u => u.id === staffId);
+      document.getElementById('att-staff-meta').value = found ? `ID: ${found.id} • ${found.designation}` : '';
+      if (found && autoFill && !editingAttendanceId) {
+        const names = getAllBatchNames();
+        document.getElementById('att-batch-select').value = found.defaultBatch && names.includes(found.defaultBatch) ? found.defaultBatch : '';
+        if (found.defaultSubject) {
+          document.getElementById('att-subject').value = found.defaultSubject;
+          updateCharCounters();
+        }
+      }
+    }
+
+    document.getElementById('att-staff-select').addEventListener('change', () => updateSelectedStaffMeta(true));
+    document.getElementById('att-date-picker').addEventListener('change', renderAttendanceTab);
+
+    document.getElementById('attendance-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const date = document.getElementById('att-date-picker').value;
+      const staffObj = DB.users.find(u => u.id === document.getElementById('att-staff-select').value);
+      if (!staffObj) { showToast('Select a staff member.', 'error'); return; }
+
+      const fh = Number(document.getElementById('att-from-hour').value);
+      const fm = Number(document.getElementById('att-from-min').value);
+      const fa = document.getElementById('att-from-ampm').value;
+      const th = Number(document.getElementById('att-to-hour').value);
+      const tm = Number(document.getElementById('att-to-min').value);
+      const ta = document.getElementById('att-to-ampm').value;
+      const durationMinutes = calcDurationMinutes(fh, fm, fa, th, tm, ta);
+      if (durationMinutes <= 0) { showToast('End time must be after start time.', 'error'); return; }
+
+      const students = Number(document.getElementById('att-students').value);
+      if (isNaN(students) || students < 0 || students > 9999) { showToast('Students must be 0–9999.', 'error'); return; }
+
+      const actor = getCurrentActorInfo();
+      const nowIso = new Date().toISOString();
+      const existingRec = editingAttendanceId ? DB.attendance.find(a => a.id === editingAttendanceId) : null;
+
+      const record = {
+        id: editingAttendanceId || `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date,
+        staffId: staffObj.id,
+        staffName: staffObj.name,
+        designation: staffObj.designation,
+        batch: document.getElementById('att-batch-select').value || '',
+        subject: document.getElementById('att-subject').value.trim().slice(0, 100),
+        fromHour: fh, fromMin: fm, fromAmPm: fa,
+        toHour: th, toMin: tm, toAmPm: ta,
+        durationMinutes,
+        description: document.getElementById('att-desc').value.trim().slice(0, 100),
+        studentsPresent: students,
+        markedBy: existingRec ? (existingRec.markedBy || actor.id) : actor.id,
+        markedByName: existingRec ? (existingRec.markedByName || 'Legacy') : actor.name,
+        markedById: existingRec ? (existingRec.markedById || '') : actor.id,
+        markedByRole: existingRec ? (existingRec.markedByRole || '') : actor.role,
+        markedByDisplay: existingRec ? (existingRec.markedByDisplay || 'Legacy') : actor.display,
+        markedAt: existingRec ? (existingRec.markedAt || existingRec.createdAt || nowIso) : nowIso,
+        createdAt: existingRec ? (existingRec.createdAt || nowIso) : nowIso
+      };
+      if (existingRec) {
+        record.lastModifiedBy = actor.display;
+        record.lastModifiedAt = nowIso;
+      }
+
+      const idx = DB.attendance.findIndex(a => a.id === record.id);
+      if (idx >= 0) DB.attendance[idx] = record; else DB.attendance.push(record);
+
+      resetAttendanceForm();
+      renderAttendanceTab();
+      await saveAttendanceToCloud(record);
+
+      const timingStr = `${formatTimeLabel(record.fromHour, record.fromMin, record.fromAmPm)} to ${formatTimeLabel(record.toHour, record.toMin, record.toAmPm)}`;
+      await addAuditLog(
+        existingRec ? 'ATTENDANCE_EDITED' : 'ATTENDANCE_CREATED',
+        `${record.staffName} (${record.staffId}) • ${record.date}`,
+        `Batch: ${record.batch || 'None'} | Subject: ${record.subject} | Timing: ${timingStr} | Students: ${record.studentsPresent}`
+      );
+      showToast('Attendance session saved!', 'success');
+    });
+
+    function editAttendanceRecord(attId) {
+      const rec = DB.attendance.find(a => a.id === attId);
+      if (!rec) return;
+      editingAttendanceId = rec.id;
+      document.getElementById('att-form-title').textContent = 'Edit Attendance Session';
+      document.getElementById('att-submit-btn').textContent = 'Update Session';
+      document.getElementById('att-cancel-edit-btn').classList.remove('hidden');
+
+      document.getElementById('att-staff-select').value = rec.staffId;
+      updateSelectedStaffMeta(false);
+      document.getElementById('att-batch-select').value = rec.batch || '';
+      document.getElementById('att-subject').value = rec.subject;
+      document.getElementById('att-students').value = rec.studentsPresent;
+      document.getElementById('att-from-hour').value = String(rec.fromHour);
+      document.getElementById('att-from-min').value = String(rec.fromMin);
+      document.getElementById('att-from-ampm').value = rec.fromAmPm;
+      document.getElementById('att-to-hour').value = String(rec.toHour);
+      document.getElementById('att-to-min').value = String(rec.toMin);
+      document.getElementById('att-to-ampm').value = rec.toAmPm;
+      document.getElementById('att-desc').value = rec.description;
+      updateCharCounters();
+      updateDurationPreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetAttendanceForm() {
+      editingAttendanceId = null;
+      document.getElementById('att-form-title').textContent = 'Mark Daily Attendance';
+      document.getElementById('att-submit-btn').textContent = 'Save Attendance Session';
+      document.getElementById('att-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('att-subject').value = '';
+      document.getElementById('att-students').value = '';
+      document.getElementById('att-desc').value = '';
+      updateCharCounters();
+      updateDurationPreview();
+    }
+
+    function deleteAttendanceRecord(attId) {
+      const rec = DB.attendance.find(a => a.id === attId);
+      if (!rec) return;
+      showConfirm('Delete Session?', 'Delete this attendance session? A permanent snapshot will be saved in the Audit Log.', async () => {
+        DB.attendance = DB.attendance.filter(a => a.id !== attId);
+        renderAttendanceTab();
+        await deleteAttendanceFromCloud(attId);
+        const timingStr = `${formatTimeLabel(rec.fromHour, rec.fromMin, rec.fromAmPm)} to ${formatTimeLabel(rec.toHour, rec.toMin, rec.toAmPm)}`;
+        await addAuditLog(
+          'ATTENDANCE_DELETED',
+          `${rec.staffName} (${rec.staffId}) • ${rec.date}`,
+          `Deleted attendance session for ${rec.staffName} (${rec.staffId})`,
+          `DELETED SNAPSHOT — Date: ${rec.date} | Staff: ${rec.staffName} (${rec.staffId}) | Batch: ${rec.batch || 'None'} | Subject: ${rec.subject} | Timing: ${timingStr} | Students: ${rec.studentsPresent} | MarkedBy: ${rec.markedByDisplay || 'Legacy'}`
+        );
+        showToast('Session deleted (logged in Audit Log).', 'info');
+      });
+    }
+
+    async function toggleLockCurrentDate() {
+      const date = document.getElementById('att-date-picker').value;
+      DB.lockedDates[date] = !DB.lockedDates[date];
+      renderAttendanceTab();
+      await saveGlobalSettingsToCloud();
+      await addAuditLog(DB.lockedDates[date] ? 'DATE_LOCKED' : 'DATE_UNLOCKED', `Date: ${date}`, DB.lockedDates[date] ? `Locked ${date}` : `Unlocked ${date}`);
+      showToast(DB.lockedDates[date] ? `Locked ${date}.` : `Unlocked ${date}.`, 'info');
+    }
+
+    async function toggleHideCurrentDate() {
+      const date = document.getElementById('att-date-picker').value;
+      DB.hiddenDates[date] = !DB.hiddenDates[date];
+      renderAttendanceTab();
+      await saveGlobalSettingsToCloud();
+      await addAuditLog('VISIBILITY_CHANGED', `Date: ${date}`, DB.hiddenDates[date] ? `Hidden ${date}` : `Visible ${date}`);
+      showToast(DB.hiddenDates[date] ? `Hidden ${date}.` : `Visible ${date}.`, 'info');
+    }
+
+    function renderDailyAttendanceList(date, isLocked, isHiddenFromNonAdmin) {
+      const container = document.getElementById('daily-attendance-list');
+      const subtitle = document.getElementById('daily-summary-subtitle');
+
+      if (currentUser.role !== 'admin' && isHiddenFromNonAdmin) {
+        subtitle.textContent = 'Restricted by Administrator';
+        container.innerHTML = `<div class="p-8 text-center rounded-2xl bg-amber-50/70 border border-amber-200 text-amber-800 text-sm font-semibold">Attendance records for this date are hidden by Admin.</div>`;
+        return;
+      }
+
+      const records = DB.attendance.filter(a => a.date === date);
+      const totalMins = records.reduce((s, r) => s + (Number(r.durationMinutes) || 0), 0);
+      subtitle.textContent = `${records.length} Session${records.length !== 1 ? 's' : ''} • Total ${formatDuration(totalMins)}`;
+
+      if (records.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-slate-400 text-sm">No attendance sessions recorded for ${date}.</div>`;
+        return;
+      }
+
+      container.innerHTML = records.map(r => {
+        const canEdit = currentUser.role === 'admin' || (currentUser.role === 'incharge' && !isLocked);
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-brandNavy text-white text-[10px] font-extrabold tracking-wider">${escapeHtml(r.staffId)}</span>
+                <span class="text-sm font-extrabold text-slate-800">${escapeHtml(r.staffName)}</span>
+                <span class="text-[11px] font-semibold text-slate-500">(${escapeHtml(r.designation)})</span>
+                ${r.batch ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 text-brandBlue border border-sky-200 text-[10px] font-bold">${escapeHtml(r.batch)}</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-700 font-semibold">
+                Subject: <span class="text-brandBlue">${escapeHtml(r.subject)}</span> •
+                ${formatTimeLabel(r.fromHour, r.fromMin, r.fromAmPm)} to ${formatTimeLabel(r.toHour, r.toMin, r.toAmPm)}
+                <span class="text-brandGreen font-bold">(${formatDuration(r.durationMinutes)})</span>
+              </div>
+              <div class="text-xs text-slate-500">${escapeHtml(r.description)} • <strong class="text-slate-700">Students: ${r.studentsPresent}</strong></div>
+              <div class="flex items-center gap-2 flex-wrap pt-1">
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                  Marked by: ${escapeHtml(r.markedByDisplay || 'Legacy')}${r.markedAt ? ` • ${escapeHtml(formatDateTimeDisplay(r.markedAt))}` : ''}
+                </span>
+                ${r.lastModifiedBy ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Edited by: ${escapeHtml(r.lastModifiedBy)}</span>` : ''}
+              </div>
+            </div>
+            ${canEdit ? `
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="editAttendanceRecord('${r.id}')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-brandNavy text-xs font-bold">Edit</button>
+                <button type="button" onclick="deleteAttendanceRecord('${r.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed text-xs font-bold">Delete</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ============================================================
+       13. DAILY BATCH DASHBOARD (ADMIN & TIER 2)
+       ============================================================ */
+    document.getElementById('dash-date-picker').addEventListener('change', renderBatchDashboardTab);
+    document.getElementById('dash-batch-select').addEventListener('change', renderBatchDashboardTab);
+
+    function shiftDashboardDate(deltaDays) {
+      const picker = document.getElementById('dash-date-picker');
+      const base = picker.value ? new Date(picker.value + 'T00:00:00') : new Date();
+      base.setDate(base.getDate() + deltaDays);
+      picker.value = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+      renderBatchDashboardTab();
+    }
+
+    function selectDashboardBatch(batchVal) {
+      document.getElementById('dash-batch-select').value = batchVal;
+      renderBatchDashboardTab();
+    }
+
+    function jumpToAddSessionForBatch(date, batchVal) {
+      document.getElementById('att-date-picker').value = date;
+      switchTab('attendance');
+      document.getElementById('att-batch-select').value = batchVal === '__UNASSIGNED__' ? '' : batchVal;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getBatchDashboardContext() {
+      const dp = document.getElementById('dash-date-picker');
+      if (!dp.value) dp.value = getTodayISO();
+      const selectedDate = dp.value;
+      const selectedBatch = document.getElementById('dash-batch-select').value || '__UNASSIGNED__';
+      const batchLabel = selectedBatch === '__UNASSIGNED__' ? 'Unassigned / No Batch' : selectedBatch;
+
+      const dayRecords = DB.attendance.filter(a => a.date === selectedDate);
+      const batchRecords = dayRecords
+        .filter(a => selectedBatch === '__UNASSIGNED__' ? !a.batch : a.batch === selectedBatch)
+        .sort((a, b) => to24HourMinutes(a.fromHour, a.fromMin, a.fromAmPm) - to24HourMinutes(b.fromHour, b.fromMin, b.fromAmPm));
+
+      const inchargeMap = new Map();
+      batchRecords.forEach(r => {
+        if (String(r.markedByRole || '').toLowerCase() === 'incharge' && r.markedByDisplay) {
+          inchargeMap.set(r.markedById || r.markedByDisplay, `${r.markedByDisplay} (Marked)`);
+        }
+        if (r.designation === 'Incharge' || r.designation === 'Staff cum Incharge') {
+          if (!inchargeMap.has(r.staffId)) inchargeMap.set(r.staffId, `${r.staffName} (${r.staffId})`);
+        }
+      });
+
+      const peakStudents = batchRecords.length ? Math.max(...batchRecords.map(r => Number(r.studentsPresent) || 0)) : 0;
+      const avgStudents = batchRecords.length ? Math.round(batchRecords.reduce((s, r) => s + (Number(r.studentsPresent) || 0), 0) / batchRecords.length) : 0;
+      const totalMins = batchRecords.reduce((s, r) => s + (Number(r.durationMinutes) || 0), 0);
+
+      return { selectedDate, selectedBatch, batchLabel, dayRecords, batchRecords, incharges: Array.from(inchargeMap.values()), peakStudents, avgStudents, totalMins };
+    }
+
+    function copyDashboardWhatsAppSummary() {
+      const ctx = getBatchDashboardContext();
+      if (!ctx.batchRecords.length) { showToast('No sessions to copy.', 'warning'); return; }
+      const lines = [
+        `*SURESH' BANKING — DAILY BATCH REPORT*`,
+        `Date: ${ctx.selectedDate}`,
+        `Batch: ${ctx.batchLabel}`,
+        `Day's Incharge: ${ctx.incharges.length ? ctx.incharges.join(', ') : 'Admin / Not Recorded'}`,
+        `Class Strength: ${ctx.peakStudents} students (Avg: ${ctx.avgStudents})`,
+        `Total Sessions: ${ctx.batchRecords.length} (${formatDuration(ctx.totalMins)})`,
+        '', '*Session Schedule:*'
+      ];
+      ctx.batchRecords.forEach((r, idx) => {
+        lines.push(`${idx + 1}. ${formatTimeLabel(r.fromHour, r.fromMin, r.fromAmPm)} to ${formatTimeLabel(r.toHour, r.toMin, r.toAmPm)} (${formatDuration(r.durationMinutes)})`);
+        lines.push(`   Staff: ${r.staffName} (${r.staffId}) | Subject: ${r.subject} | Students: ${r.studentsPresent}`);
+      });
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('WhatsApp summary copied!', 'success'); }
+      catch (_) { showToast('Copy failed.', 'error'); }
+      document.body.removeChild(ta);
+    }
+
+    function renderBatchDashboardTab() {
+      const ctx = getBatchDashboardContext();
+      const isLocked = Boolean(DB.lockedDates?.[ctx.selectedDate]);
+      const isHidden = Boolean(DB.globalHideAttendance || DB.hiddenDates?.[ctx.selectedDate]);
+      const canAdd = currentUser.role === 'admin' || (currentUser.role === 'incharge' && !isLocked);
+
+      document.getElementById('dash-lock-badge').innerHTML = isLocked
+        ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-brandRed border border-red-200">Day Locked</span>`
+        : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-brandGreen border border-emerald-200">Open</span>`;
+
+      const activeCounts = new Map();
+      ctx.dayRecords.forEach(r => { const k = r.batch || '__UNASSIGNED__'; activeCounts.set(k, (activeCounts.get(k) || 0) + 1); });
+      document.getElementById('dash-active-count').textContent = `${activeCounts.size} active batch${activeCounts.size !== 1 ? 'es' : ''}`;
+      document.getElementById('dash-active-batches-bar').innerHTML = activeCounts.size === 0
+        ? `<span class="text-xs text-slate-400">No attendance recorded for any batch on ${ctx.selectedDate}.</span>`
+        : Array.from(activeCounts.entries()).map(([k, cnt]) => {
+          const isSel = k === ctx.selectedBatch;
+          return `<button type="button" onclick="selectDashboardBatch('${escapeHtml(k).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isSel ? 'bg-brandNavy text-white border-brandNavy' : 'bg-sky-50 text-brandNavy border-sky-200 hover:bg-sky-100'}"><span>${escapeHtml(k === '__UNASSIGNED__' ? 'Unassigned' : k)}</span><span class="px-1.5 py-0.5 rounded text-[10px] ${isSel ? 'bg-white/20' : 'bg-white'}">${cnt}</span></button>`;
+        }).join('');
+
+      const area = document.getElementById('dash-content-area');
+      if (currentUser.role !== 'admin' && isHidden) {
+        area.innerHTML = `<div class="bg-white rounded-2xl border border-amber-200 p-8 text-center text-sm font-bold text-amber-800">Attendance for ${ctx.selectedDate} is hidden by Admin.</div>`;
+        return;
+      }
+
+      if (!ctx.batchRecords.length) {
+        area.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <h3 class="text-sm font-extrabold text-slate-700">No Sessions Recorded for ${escapeHtml(ctx.batchLabel)}</h3>
+            <p class="text-xs text-slate-500 mt-1">Date: ${ctx.selectedDate}</p>
+            ${canAdd ? `<button type="button" onclick="jumpToAddSessionForBatch('${ctx.selectedDate}', '${escapeHtml(ctx.selectedBatch).replace(/'/g, "\\'")}')" class="mt-4 px-5 py-2.5 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold">+ Add Session for this Batch</button>` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Day's Incharge (Tier 2)</p>
+            <div class="mt-2 text-sm font-extrabold text-brandNavy">${ctx.incharges.length ? ctx.incharges.map(escapeHtml).join('<br />') : 'Admin / Not Recorded'}</div>
+          </div>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Class Strength</p>
+            <p class="text-2xl font-extrabold text-brandRed mt-1">${ctx.peakStudents} <span class="text-xs font-bold text-slate-500">peak</span></p>
+            <p class="text-[11px] text-slate-500">Avg: ${ctx.avgStudents} students</p>
+          </div>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Total Sessions &amp; Duration</p>
+            <p class="text-2xl font-extrabold text-brandNavy mt-1">${ctx.batchRecords.length}</p>
+            <p class="text-[11px] font-bold text-brandGreen">${formatDuration(ctx.totalMins)}</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Session Schedule — ${escapeHtml(ctx.batchLabel)}</h2>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="copyDashboardWhatsAppSummary()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brandGreen border border-emerald-200 text-xs font-bold">Copy WhatsApp Summary</button>
+            ${canAdd ? `<button type="button" onclick="jumpToAddSessionForBatch('${ctx.selectedDate}', '${escapeHtml(ctx.selectedBatch).replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-xs font-bold">+ Add Session for this Batch</button>` : ''}
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${ctx.batchRecords.map((r, i) => `
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full bg-brandNavy text-white text-[10px] font-extrabold">Session ${i + 1}</span>
+                  <span class="text-xs sm:text-sm font-extrabold text-slate-800">${formatTimeLabel(r.fromHour, r.fromMin, r.fromAmPm)} to ${formatTimeLabel(r.toHour, r.toMin, r.toAmPm)}</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-50 text-brandGreen text-[10px] font-bold">${formatDuration(r.durationMinutes)}</span>
+                </div>
+                <div class="text-xs"><strong class="text-brandNavy">${escapeHtml(r.staffName)} (${escapeHtml(r.staffId)})</strong> • ${escapeHtml(r.designation)}</div>
+                <div class="text-xs text-slate-600"><strong class="text-brandBlue">${escapeHtml(r.subject)}</strong> • ${escapeHtml(r.description)}</div>
+                <span class="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">Marked by: ${escapeHtml(r.markedByDisplay || 'Legacy')}</span>
+              </div>
+              <div class="sm:text-right"><span class="text-[10px] font-bold text-slate-400 uppercase block">Students</span><span class="text-lg font-extrabold text-brandRed">${r.studentsPresent}</span></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       14. STAFF PROFILES TAB (ADMIN ONLY)
+       ============================================================ */
+    document.getElementById('staff-id').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+    });
+
+    document.getElementById('staff-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('staff-id').value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{4,6}$/.test(id) || id === 'ADMIN') { showToast('ID must be 4–6 alphanumeric chars (not ADMIN).', 'error'); return; }
+      if (DB.users.some(u => String(u.id).toUpperCase() === id && u.id !== editingUserId)) { showToast(`ID "${id}" already exists.`, 'error'); return; }
+
+      const userObj = {
+        id,
+        name: document.getElementById('staff-name').value.trim().slice(0, 100),
+        designation: document.getElementById('staff-designation').value,
+        defaultSubject: document.getElementById('staff-default-subject').value.trim().slice(0, 100),
+        defaultBatch: document.getElementById('staff-batch-select').value || '',
+        password: document.getElementById('staff-password').value.trim().slice(0, 100)
+      };
+
+      const oldId = editingUserId;
+      if (oldId && oldId !== id) {
+        DB.users = DB.users.filter(u => u.id !== oldId);
+        await deleteStaffFromCloud(oldId);
+      }
+      const idx = DB.users.findIndex(u => u.id === id);
+      if (idx >= 0) DB.users[idx] = userObj; else DB.users.push(userObj);
+
+      resetStaffForm();
+      renderStaffTab();
+      await saveStaffToCloud(userObj);
+      await addAuditLog(oldId ? 'STAFF_EDITED' : 'STAFF_CREATED', `${userObj.name} (${userObj.id})`, `Designation: ${userObj.designation} | Batch: ${userObj.defaultBatch || 'None'}`);
+      showToast(`Staff "${userObj.id}" saved!`, 'success');
+    });
+
+    function editStaff(staffId) {
+      const u = DB.users.find(x => x.id === staffId);
+      if (!u) return;
+      editingUserId = u.id;
+      document.getElementById('staff-form-title').textContent = `Edit Staff (${u.id})`;
+      document.getElementById('staff-submit-btn').textContent = 'Update Staff Profile';
+      document.getElementById('staff-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('staff-id').value = u.id;
+      document.getElementById('staff-name').value = u.name;
+      document.getElementById('staff-designation').value = u.designation;
+      document.getElementById('staff-default-subject').value = u.defaultSubject || '';
+      document.getElementById('staff-batch-select').value = u.defaultBatch || '';
+      document.getElementById('staff-password').value = u.password;
+      updateCharCounters();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetStaffForm() {
+      editingUserId = null;
+      document.getElementById('staff-form-title').textContent = 'Register New Staff Member';
+      document.getElementById('staff-submit-btn').textContent = 'Save Staff Profile';
+      document.getElementById('staff-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('staff-form').reset();
+      updateCharCounters();
+    }
+
+    function deleteStaff(staffId) {
+      const u = DB.users.find(x => x.id === staffId);
+      showConfirm('Delete Staff?', `Delete staff profile "${staffId}"?`, async () => {
+        DB.users = DB.users.filter(x => x.id !== staffId);
+        renderStaffTab();
+        await deleteStaffFromCloud(staffId);
+        await addAuditLog('STAFF_DELETED', `${u?.name || staffId} (${staffId})`, `Deleted staff profile`, `DELETED STAFF — ID: ${staffId} | Name: ${u?.name || '-'} | Designation: ${u?.designation || '-'}`);
+        showToast(`Staff "${staffId}" deleted.`, 'info');
+      });
+    }
+
+    document.getElementById('staff-search').addEventListener('input', renderStaffTab);
+
+    function renderStaffTab() {
+      const q = (document.getElementById('staff-search').value || '').trim().toLowerCase();
+      const list = DB.users.filter(u => !q || `${u.id} ${u.name} ${u.designation} ${u.defaultBatch || ''}`.toLowerCase().includes(q));
+      document.getElementById('staff-list-container').innerHTML = list.length === 0
+        ? `<div class="col-span-full p-6 text-center text-xs text-slate-400">No staff members found.</div>`
+        : list.map(u => `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-brandNavy text-white text-[10px] font-extrabold">${escapeHtml(u.id)}</span>
+                <span class="text-sm font-extrabold text-slate-800 truncate">${escapeHtml(u.name)}</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                <span>${escapeHtml(u.designation)}</span>
+                ${u.defaultBatch ? `<span class="px-2 py-0.5 rounded bg-sky-50 text-brandBlue border border-sky-200 text-[10px] font-bold">${escapeHtml(u.defaultBatch)}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="editStaff('${escapeHtml(u.id)}')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-brandNavy text-xs font-bold">Edit</button>
+              <button type="button" onclick="deleteStaff('${escapeHtml(u.id)}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed text-xs font-bold">Delete</button>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    /* ============================================================
+       15. MONTHLY REPORTS & 4-SHEET EXCEL EXPORT
+       ============================================================ */
+    ['report-month-picker', 'report-batch-filter', 'report-staff-filter'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderReportsTab);
+    });
+
+    function getMonthlyReportData() {
+      const sf = document.getElementById('report-staff-filter');
+      const prevS = sf.value || '__ALL__';
+      sf.innerHTML = `<option value="__ALL__">All Staff</option>` + DB.users.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)} (${escapeHtml(u.id)})</option>`).join('');
+      sf.value = (prevS === '__ALL__' || DB.users.some(u => u.id === prevS)) ? prevS : '__ALL__';
+
+      const mp = document.getElementById('report-month-picker');
+      if (!mp.value) mp.value = getCurrentMonthISO();
+      const month = mp.value;
+      const bFilt = document.getElementById('report-batch-filter').value || '__ALL__';
+      const sFilt = sf.value || '__ALL__';
+
+      const filteredRecords = DB.attendance
+        .filter(a => String(a.date || '').startsWith(month))
+        .filter(r => (bFilt === '__ALL__' ? true : (bFilt === '__UNASSIGNED__' ? !r.batch : r.batch === bFilt)) && (sFilt === '__ALL__' || r.staffId === sFilt))
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+      const staffMap = new Map(), batchMap = new Map();
+      filteredRecords.forEach(r => {
+        if (!staffMap.has(r.staffId)) staffMap.set(r.staffId, { id: r.staffId, name: r.staffName, designation: r.designation, days: new Set(), batches: new Set(), sessions: 0, mins: 0, students: 0 });
+        const s = staffMap.get(r.staffId);
+        s.days.add(r.date); if (r.batch) s.batches.add(r.batch); s.sessions++; s.mins += Number(r.durationMinutes) || 0; s.students += Number(r.studentsPresent) || 0;
+
+        const bk = r.batch || 'Unassigned / No Batch';
+        if (!batchMap.has(bk)) batchMap.set(bk, { batchName: bk, sessions: 0, mins: 0, staff: new Set(), students: 0 });
+        const b = batchMap.get(bk);
+        b.sessions++; b.mins += Number(r.durationMinutes) || 0; b.staff.add(r.staffId); b.students += Number(r.studentsPresent) || 0;
+      });
+
+      const staffSummary = Array.from(staffMap.values()).map(s => ({
+        id: s.id, name: s.name, designation: s.designation,
+        batchesHandled: Array.from(s.batches).join(', ') || 'Unassigned',
+        daysWorked: s.days.size, sessions: s.sessions, totalHoursText: (s.mins / 60).toFixed(2),
+        avgStudents: s.sessions ? Math.round(s.students / s.sessions) : 0
+      }));
+      const batchSummary = Array.from(batchMap.values()).map(b => ({
+        batchName: b.batchName, sessions: b.sessions, totalHoursText: (b.mins / 60).toFixed(2),
+        activeStaff: b.staff.size, avgStudents: b.sessions ? Math.round(b.students / b.sessions) : 0, totalStudents: b.students
+      }));
+
+      return { month, filteredRecords, staffSummary, batchSummary };
+    }
+
+    function renderReportsTab() {
+      const { filteredRecords, staffSummary, batchSummary } = getMonthlyReportData();
+      const totalMins = filteredRecords.reduce((s, r) => s + (Number(r.durationMinutes) || 0), 0);
+      const avgStu = filteredRecords.length ? Math.round(filteredRecords.reduce((s, r) => s + (Number(r.studentsPresent) || 0), 0) / filteredRecords.length) : 0;
+
+      document.getElementById('report-kpi-cards').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Total Sessions</p><p class="text-2xl font-extrabold text-brandNavy mt-1">${filteredRecords.length}</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Total Hours</p><p class="text-2xl font-extrabold text-brandGreen mt-1">${(totalMins / 60).toFixed(1)}h</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Active Staff</p><p class="text-2xl font-extrabold text-brandBlue mt-1">${staffSummary.length}</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Avg Students</p><p class="text-2xl font-extrabold text-brandRed mt-1">${avgStu}</p></div>
+      `;
+
+      document.getElementById('report-batch-summary-body').innerHTML = batchSummary.map(b => `
+        <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">${escapeHtml(b.batchName)}</td><td class="py-2.5 px-3 text-center font-bold text-brandNavy">${b.sessions}</td><td class="py-2.5 px-3 text-center font-semibold text-brandGreen">${b.totalHoursText}h</td><td class="py-2.5 px-3 text-center">${b.activeStaff}</td><td class="py-2.5 px-3 text-center">${b.avgStudents}</td><td class="py-2.5 px-3 text-center">${b.totalStudents}</td></tr>
+      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No batch data.</td></tr>`;
+
+      document.getElementById('report-staff-summary-body').innerHTML = staffSummary.map(s => `
+        <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-extrabold">${escapeHtml(s.id)}</td><td class="py-2.5 px-3 font-bold">${escapeHtml(s.name)}</td><td class="py-2.5 px-3">${escapeHtml(s.designation)}</td><td class="py-2.5 px-3 text-brandBlue font-semibold">${escapeHtml(s.batchesHandled)}</td><td class="py-2.5 px-3 text-center">${s.daysWorked}</td><td class="py-2.5 px-3 text-center font-bold text-brandNavy">${s.sessions}</td><td class="py-2.5 px-3 text-center text-brandGreen font-semibold">${s.totalHoursText}h</td><td class="py-2.5 px-3 text-center">${s.avgStudents}</td></tr>
+      `).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">No staff data.</td></tr>`;
+
+      document.getElementById('report-detail-body').innerHTML = filteredRecords.map(r => `
+        <tr class="hover:bg-slate-50"><td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(r.date)}</td><td class="py-2.5 px-3 font-extrabold">${escapeHtml(r.staffId)}</td><td class="py-2.5 px-3 font-semibold">${escapeHtml(r.staffName)}</td><td class="py-2.5 px-3">${escapeHtml(r.batch || '-')}</td><td class="py-2.5 px-3">${escapeHtml(r.subject)}</td><td class="py-2.5 px-3 whitespace-nowrap">${formatTimeLabel(r.fromHour, r.fromMin, r.fromAmPm)} - ${formatTimeLabel(r.toHour, r.toMin, r.toAmPm)}</td><td class="py-2.5 px-3 text-brandGreen font-semibold">${formatDuration(r.durationMinutes)}</td><td class="py-2.5 px-3 text-center font-bold">${r.studentsPresent}</td><td class="py-2.5 px-3 text-indigo-700 font-semibold">${escapeHtml(r.markedByDisplay || 'Legacy')}</td><td class="py-2.5 px-3 text-amber-700">${escapeHtml(r.lastModifiedBy || '-')}</td></tr>
+      `).join('') || `<tr><td colspan="10" class="py-6 text-center text-slate-400">No records.</td></tr>`;
+    }
+
+    function exportMonthlyExcel() {
+      if (typeof XLSX === 'undefined') { showToast('Excel library unavailable offline.', 'error'); return; }
+      const { month, filteredRecords, staffSummary, batchSummary } = getMonthlyReportData();
+      if (!filteredRecords.length) { showToast('No records to export.', 'warning'); return; }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filteredRecords.map(r => ({
+        'Date': r.date, 'Staff ID': r.staffId, 'Staff Name': r.staffName, 'Designation': r.designation,
+        'Batch': r.batch || 'Unassigned', 'Subject': r.subject,
+        'From Time': formatTimeLabel(r.fromHour, r.fromMin, r.fromAmPm), 'To Time': formatTimeLabel(r.toHour, r.toMin, r.toAmPm),
+        'Duration': formatDuration(r.durationMinutes), 'Sessions': 1, 'Description': r.description,
+        'Students Present': r.studentsPresent, 'Marked By': r.markedByDisplay || 'Legacy', 'Last Modified By': r.lastModifiedBy || '-'
+      }))), 'Monthly Attendance Log');
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(staffSummary.map(s => ({
+        'Staff ID': s.id, 'Staff Name': s.name, 'Designation': s.designation, 'Total Days Worked': s.daysWorked,
+        'Total Sessions': s.sessions, 'Total Hours': Number(s.totalHoursText), 'Avg Students': s.avgStudents, 'Batches Handled': s.batchesHandled
+      }))), 'Staff Session Summary');
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(batchSummary.map(b => ({
+        'Batch Name': b.batchName, 'Total Sessions': b.sessions, 'Total Hours': Number(b.totalHoursText),
+        'Active Staff': b.activeStaff, 'Avg Students': b.avgStudents
+      }))), 'Batch-wise Summary');
+
+      const mLogs = (DB.auditLogs || []).filter(l => String(l.timestamp || '').startsWith(month));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mLogs.length ? mLogs.map(l => ({
+        'Timestamp': formatDateTimeDisplay(l.timestamp), 'Action': l.action, 'Performed By': l.performedBy,
+        'Target': l.target, 'Details': l.snapshot ? `${l.details} | ${l.snapshot}` : l.details
+      })) : [{ Info: `No audit logs for ${month}` }]), 'Audit Log');
+
+      XLSX.writeFile(wb, `Suresh_Staff_Attendance_${month}.xlsx`);
+      showToast(`Exported 4-sheet report for ${month}!`, 'success');
+    }
+
+    /* ============================================================
+       16. PERMANENT AUDIT LOG TAB (ADMIN ONLY)
+       ============================================================ */
+    document.getElementById('audit-action-filter').addEventListener('change', renderAuditTab);
+    document.getElementById('audit-search-input').addEventListener('input', renderAuditTab);
+
+    function getFilteredAuditLogs() {
+      const f = document.getElementById('audit-action-filter').value || 'ALL';
+      const q = (document.getElementById('audit-search-input').value || '').trim().toLowerCase();
+      return (DB.auditLogs || []).filter(l => {
+        const act = String(l.action || '');
+        if (f === 'CREATE' && !act.includes('CREATED')) return false;
+        if (f === 'EDIT' && !act.includes('EDITED')) return false;
+        if (f === 'DELETE' && !act.includes('DELETED')) return false;
+        if (f === 'BATCH' && !act.includes('BATCH')) return false;
+        if (f === 'STAFF' && !act.includes('STAFF')) return false;
+        if (f === 'SECURITY' && !['DATE_LOCKED', 'DATE_UNLOCKED', 'VISIBILITY_CHANGED'].includes(act)) return false;
+        if (q && !`${act} ${l.performedBy} ${l.target} ${l.details} ${l.snapshot || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderAuditTab() {
+      const logs = getFilteredAuditLogs();
+      document.getElementById('audit-summary-subtitle').textContent = `${logs.length} permanent audit entr${logs.length === 1 ? 'y' : 'ies'} • Strictly append-only`;
+      document.getElementById('audit-log-list').innerHTML = logs.length === 0
+        ? `<div class="p-8 text-center text-xs text-slate-400">No audit log entries match your filter.</div>`
+        : logs.map(l => {
+          const isDel = String(l.action).includes('DELETED');
+          return `
+            <div class="p-4 rounded-2xl border ${isDel ? 'border-red-200 bg-red-50/30' : 'border-slate-200 bg-slate-50/50'} space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isDel ? 'bg-red-100 text-brandRed' : 'bg-slate-200 text-brandNavy'}">${escapeHtml(l.action)}</span>
+                <span class="text-[11px] text-slate-500">${escapeHtml(formatDateTimeDisplay(l.timestamp))}</span>
+              </div>
+              <p class="font-bold text-slate-800">${escapeHtml(l.target)} <span class="font-normal text-slate-500">by ${escapeHtml(l.performedBy)}</span></p>
+              <p class="text-slate-600">${escapeHtml(l.details)}</p>
+              ${l.snapshot ? `<div class="p-2.5 rounded-xl font-mono text-[11px] ${isDel ? 'bg-red-50 text-red-900 border border-red-200' : 'bg-white border border-slate-200'}">${escapeHtml(l.snapshot)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+    }
+
+    function exportAuditLogExcel() {
+      if (typeof XLSX === 'undefined') { showToast('Excel library unavailable.', 'error'); return; }
+      const logs = getFilteredAuditLogs();
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logs.map(l => ({
+        'Timestamp': formatDateTimeDisplay(l.timestamp), 'Action': l.action, 'Performed By': l.performedBy,
+        'Target': l.target, 'Details / Snapshot': l.snapshot ? `${l.details} | ${l.snapshot}` : l.details
+      }))), 'Audit Log');
+      XLSX.writeFile(wb, `Suresh_Audit_Log_${getTodayISO()}.xlsx`);
+      showToast('Exported Audit Log!', 'success');
+    }
+
+    /* ============================================================
+       17. ADMIN SETTINGS TAB
+       ============================================================ */
+    function renderSettingsTab() {
+      const btn = document.getElementById('global-hide-toggle-btn');
+      const isHidden = Boolean(DB.globalHideAttendance);
+      btn.textContent = isHidden ? 'Currently HIDDEN — Click to Show All' : 'Currently VISIBLE — Click to Hide All';
+      btn.className = isHidden
+        ? 'mt-3 px-4 py-2.5 rounded-xl text-xs font-bold border bg-red-50 text-brandRed border-red-200 hover:bg-red-100 transition'
+        : 'mt-3 px-4 py-2.5 rounded-xl text-xs font-bold border bg-emerald-50 text-brandGreen border-emerald-200 hover:bg-emerald-100 transition';
+    }
+
+    async function toggleGlobalHide() {
+      DB.globalHideAttendance = !DB.globalHideAttendance;
+      renderSettingsTab();
+      await saveGlobalSettingsToCloud();
+      await addAuditLog('VISIBILITY_CHANGED', 'Global Visibility', DB.globalHideAttendance ? 'Enabled Global Hide' : 'Disabled Global Hide');
+      showToast(DB.globalHideAttendance ? 'All attendance hidden.' : 'Attendance visible.', 'info');
+    }
+
+    document.getElementById('admin-password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const np = document.getElementById('new-admin-password').value.trim();
+      if (np.length < 4) { showToast('Minimum 4 characters.', 'warning'); return; }
+      DB.adminPassword = np;
+      document.getElementById('new-admin-password').value = '';
+      await saveGlobalSettingsToCloud();
+      showToast('Admin password updated!', 'success');
+    });
+
+    document.getElementById('logo-upload-input').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f || f.size > 400 * 1024) { showToast('Select an image under 400 KB.', 'warning'); return; }
+      const r = new FileReader();
+      r.onload = async () => { DB.customLogo = r.result; renderLogos(); await saveGlobalSettingsToCloud(); showToast('Custom logo saved!', 'success'); };
+      r.readAsDataURL(f);
+    });
+
+    async function resetCustomLogo() {
+      DB.customLogo = null; renderLogos(); await saveGlobalSettingsToCloud(); showToast('Default logo restored.', 'info');
+    }
+
+    function exportDatabaseJSON() {
+      const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `suresh_staff_attendance_backup_${getTodayISO()}.json`; a.click();
+      URL.revokeObjectURL(url); showToast('JSON backup exported!', 'success');
+    }
+
+    document.getElementById('import-json-input').addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          if (!Array.isArray(parsed.users) || !Array.isArray(parsed.attendance)) { showToast('Invalid backup JSON.', 'error'); return; }
+          showConfirm('Import Backup?', 'Replace current local database with this backup file?', async () => {
+            DB = { ...createDefaultDB(), ...parsed };
+            saveLocalDB(); renderLogos(); renderActiveTab();
+            await saveGlobalSettingsToCloud();
+            showToast('Backup imported!', 'success');
+          });
+        } catch (_) { showToast('Invalid JSON file.', 'error'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    });
+
+    /* ============================================================
+       18. LIVE CHARACTER COUNTERS & BOOTSTRAP
+       ============================================================ */
+    const counterPairs = [
+      ['att-subject', 'att-subject-count'],
+      ['att-desc', 'att-desc-count'],
+      ['staff-name', 'staff-name-count'],
+      ['staff-default-subject', 'staff-subject-count'],
+      ['staff-password', 'staff-password-count'],
+      ['bm-name', 'bm-name-count'],
+      ['bm-notes', 'bm-notes-count']
+    ];
+
+    function updateCharCounters() {
+      counterPairs.forEach(([iId, cId]) => {
+        const i = document.getElementById(iId), c = document.getElementById(cId);
+        if (i && c) c.textContent = `${i.value.length}/100`;
+      });
+    }
+    counterPairs.forEach(([iId]) => {
+      const i = document.getElementById(iId);
+      if (i) i.addEventListener('input', updateCharCounters);
+    });
+
+    Object.assign(window, {
+      quickFillLogin, retryFirebaseConnection, switchTab,
+      shiftDashboardDate, selectDashboardBatch, jumpToAddSessionForBatch, copyDashboardWhatsAppSummary,
+      toggleInlineBatchBox, addInlineBatch,
+      editBatch, resetBatchForm, confirmResetBatch, confirmDeleteBatch, confirmResetAllBatches, confirmDeleteAllBatches, syncLegacyBatchesToPortal,
+      editAttendanceRecord, resetAttendanceForm, deleteAttendanceRecord, toggleLockCurrentDate, toggleHideCurrentDate,
+      editStaff, resetStaffForm, deleteStaff,
+      exportMonthlyExcel, exportAuditLogExcel,
+      toggleGlobalHide, resetCustomLogo, exportDatabaseJSON
+    });
+
+    renderLogos();
+    initTimeDropdowns();
+    populateAllBatchDropdowns();
+    updateCharCounters();
+    lucide.createIcons();
+    initFirebase();
+  </script>
+</body>
+</html>
